@@ -148,12 +148,12 @@ function rangeFrame(dt){
  ctx.fillText(models[skin]+' · '+ammo[n],mid,42)
  if(special){
  plane(ctx,mid,215,skin,trim[skin],trial.pass||wings)
- for(let a=trial.t%delay;a<.49&&a<=trial.t;a+=delay)comet(ctx,mid+35,199-a*285,0)
+ for(let a=trial.t%delay;a<.49&&a<=trial.t;a+=delay)comet(ctx,mid+(n+1)*5.5,199-a*285,0)
  }else plane(ctx,mid,215,skin,trim[skin],false)
  for(let j=0;j<=n;j++){
- let dx=(j-n/2)*11
+ let dx=(j-(n+Number(special))/2)*11
  for(let age=trial.t%delay;age<.49&&age<=trial.t;age+=delay){
- projectile(ctx,mid+dx*(1+age*2.8),199-age*285,n,Math.atan(dx*2.8/285))
+ projectile(ctx,mid+dx,199-age*285,n,0)
  }
  }
  ctx.fillStyle='white';ctx.fillText((n+1+Number(special))+' 發／輪 · 每秒 '+(1/delay).toFixed(1)+' 輪',mid,258)
@@ -292,25 +292,23 @@ function step(dt){
  for(let j=1-level;j<level;j++){let a=angle+j*.24;shots.push({x:e.x,y:e.y,vx:s*Math.cos(a),vy:s*Math.sin(a)})}
  }
  }
- let alive=foes.filter(e=>e.life>0)
- if(gun<=0&&alive.length){
- alive.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))
- let n=lv[5]
- for(let j=0;j<=n;j++){
- let offset=(j-n/2)*11
- lasers.push({x:x+offset,y:y-12,target:alive[j%alive.length],n,angle:0})
+ if(gun<=0){
+ let n=lv[5],count=n+1+Number(member)
+ for(let j=0;j<count;j++){
+ lasers.push({x:x+(j-(count-1)/2)*11,y:y-12,n,angle:0,comet:j>n})
  }
- if(member)lasers.push({x:x+25,y:y-10,target:alive[n%alive.length],n,angle:0,comet:true})
  gun=interval(lv[1])
  }
  lasers=lasers.filter(l=>{
- let e=l.target,dx=e.x-l.x,dy=e.y-l.y,d=Math.hypot(dx,dy),a=h*1.65*dt
- if(e.life<=0)return false
- if(d<=a+10){
+ const startY=l.y
+ l.y-=h*1.65*dt
+ // Test the whole vertical segment so fast rounds cannot skip a target.
+ const e=foes.find(f=>f.life>0&&Math.hypot(f.x-l.x,f.y-clamp(f.y,l.y,startY))<=17)
+ if(e){
  e.life--
  if(e.life<=0){kills++;gain(3+2*lv[2]);burst(e.x,e.y,'#ffbd56');beep(330,90,.12);e.delay=1.4}
  return false}
- l.angle=Math.atan2(dy,dx)+Math.PI/2;l.x+=a*dx/d;l.y+=a*dy/d;return true})
+ return l.y>=-16})
  for(let e of foes)if(e.life<=0&&e.delay<=.42){e.life=5+level;e.delay=.12}
  shots=shots.filter(b=>{
  b.x+=dt*b.vx;b.y+=dt*b.vy
@@ -347,6 +345,6 @@ function draw(){
 }
 function frame(t){let dt=Math.min(.033,(t-stamp)/1000);stamp=t;if(state==='run')step(dt);draw();if(trial)rangeFrame(dt);requestAnimationFrame(frame)}
 reset();state='intro'
-menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>自動開火，閃開橘紅色敵彈！</em><br>每關生存 20 秒，依序獲得 20、40、60 金幣。','出擊',start)
+menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>子彈直線向上連射，移動戰機對準敵人！</em><br>每關生存 20 秒，依序獲得 20、40、60 金幣。','出擊',start)
 requestAnimationFrame(frame)
 </script></html>
