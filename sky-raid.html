@@ -1,0 +1,352 @@
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>星際突圍 · SKY RAID</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#050812;color:white;font:15px system-ui}main{margin:auto;position:relative;max-width:520px;height:100vh;height:100dvh;overflow:hidden;background:#100d2b}canvas{width:100%;height:100%}header,footer{position:absolute;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center}header{top:max(16px,env(safe-area-inset-top))}footer{bottom:max(24px,env(safe-area-inset-bottom));pointer-events:none}small{display:block;font:bold 11px system-ui;letter-spacing:2px;color:#97ebfa}b{font:italic 800 26px system-ui}button{border:none;background:#beff52;color:#101929;padding:16px;width:100%;border-radius:14px;font:bold 18px system-ui;cursor:pointer}#pause{background:#ffffff19;color:white;width:44px;padding:10px}section{position:absolute;inset:0;display:grid;align-items:center;background:linear-gradient(#070b1b44,#070b1b22 24%,#060915ee 68%);padding:7%;overflow:auto}article{margin-top:22vh;text-align:center}h1{font:italic 1000 clamp(36px,11vw,54px) system-ui;margin:5px 0;letter-spacing:2px}p{line-height:1.85;color:#dae3ff}em{color:#beff52;font-style:normal}#msg{position:absolute;width:100%;top:28%;pointer-events:none;text-align:center;font:italic 900 23px system-ui;text-shadow:0 2px 6px black}#bar{position:absolute;top:13%;left:6%;width:88%;height:4px;background:#ffffff22}i{display:block;height:100%;background:#beff52}button:active{transform:scale(.97)}
+#jump{position:absolute;right:5%;bottom:12%;width:76px;height:76px;border-radius:50%;font-size:16px;background:#baff53ee;box-shadow:0 0 24px #bcff5540;padding:0}#jump:disabled{background:#21344d;color:white}#money{position:absolute;top:15%;left:6%;color:#ffda69;font-weight:800;pointer-events:none}article{margin-top:10vh}section,article{touch-action:pan-y}#shop button{background:#19253a;color:#ffdf81;font-size:14px;padding:10px;margin-top:5px}#shop button:disabled{color:#b4bfd4}#shop{margin-top:12px;font-size:14px;color:#ffdf81}section{background:#060b1ece}
+#shield,#jump{position:absolute;bottom:max(2%,env(safe-area-inset-bottom));width:76px;height:70px;border-radius:24px;font-size:15px;padding:0}
+#shield{left:5%;background:#60ecff;color:#062744}#shield:disabled{background:#25435d;color:#9ab9cf}#shield.alert{box-shadow:0 0 25px #64ffff;outline:3px solid white}footer{flex-direction:column;font-size:12px}footer b{font-size:18px}article{margin-top:1vh}#msg{top:20%;font-size:18px}
+footer{bottom:auto;top:15%;align-items:end;pointer-events:none}#velocity{display:none}article{margin:0}section{padding:4%}
+section{touch-action:pan-y}#shield{width:82px}#msg{top:43%;pointer-events:none}#money{top:14%}footer{top:14%}h1{font-size:36px}p{margin:8px 0}dialog{width:min(94vw,420px);max-height:95dvh;padding:16px;background:#101c38;color:white;border:1px solid #456289;border-radius:22px;text-align:center;touch-action:pan-y}dialog::backdrop{background:#020916e8}dialog canvas{height:auto;display:block;margin:12px 0;border-radius:14px;touch-action:pan-y}dialog button{margin-top:10px;padding:12px}#cancelTrial,dialog button:disabled{background:#253557;color:#d7edff}#shop button.try{color:#beff52;border:1px solid #719f42}
+</style>
+<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><button id=go></button><div id=shop></div></article></section></main><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),finish=1200
+let charges,guard,shot,nextFire,elapsed,shake,near,sound,dead,phase
+let w,h,x,clock,state,stamp=0,drag,keys={},crash
+
+function resize(){let d=Math.min(2,devicePixelRatio);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)}
+resize();window.onresize=resize
+let skin=0,owned=[0],trim=[0,0,0,0,0],wings=true
+let member=false,passDay='',daily='',receipts=[],bank=0,lv=[0,0,0,0,0,0],earned=0,air=0,cool=0,saved=true
+try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
+function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings}));saved=true}catch{saved=false}}
+function gain(n){earned+=n;bank+=n;save()}
+function buy(i){
+ let cost=25*(lv[i]+1)
+ if(state==='run'||lv[i]>=4||bank<cost)return
+ bank-=cost;lv[i]++;save();shop()
+}
+const models=['藍隼','翡翠雙翼','紫電','極光四翼','黃金鳳凰']
+const ammo=['光球','雙束雷射','三連晶刃','四重光環','五星齊射']
+const hues=['#58dfff','#60ffc2','#c797ff','#89aaff','#ffe170']
+function shape(ctx,color,points){
+ ctx.fillStyle=color;ctx.beginPath()
+ for(let [a,b] of points)ctx.lineTo(a,b)
+ ctx.closePath();ctx.fill()
+}
+function jet(ctx,a,b,n){
+ ctx.save();ctx.translate(a,b)
+ let col=hues[n],span=17+3*n
+ for(let side of [-1,1]){
+ ctx.save();ctx.scale(side,1)
+ if(n>=3)shape(ctx,col,[[5,1],[span-2,6],[span+2,20],[10,13]])
+ shape(ctx,col,[[2,-12],[span,n===4?-10:10-n*3],[span-2,14],[6,7]])
+ shape(ctx,'#143454',[[6,-4],[span-3,3-n],[span-5,10],[7,6]])
+ if(n>=1)shape(ctx,'#efffff',[[12,-11],[15,-4],[14,11],[10,11],[10,-4]])
+ if(n>=2)shape(ctx,col,[[4,6],[11,10],[7,22],[5,13]])
+ if(n===4)shape(ctx,'#fffbd6',[[16,1],[28,-17],[25,1]])
+ ctx.restore()
+ }
+ shape(ctx,col,[[0,24],[5,10],[-5,10]])
+ shape(ctx,'#e8ffff',[[0,-23],[7,6],[4,13],[-4,13],[-7,6]])
+ shape(ctx,'#092449',[[0,-14],[5,-2],[0,7],[-5,-2]])
+ ctx.restore()
+}
+function projectile(ctx,a,b,n,angle){
+ ctx.save();ctx.translate(a,b);ctx.rotate(angle)
+ ctx.fillStyle=hues[n];ctx.strokeStyle=hues[n];ctx.lineWidth=2
+ if(n===0||n===3){ctx.beginPath();ctx.arc(0,0,n?5:4,0,7);if(n)ctx.stroke();else ctx.fill()}
+ if(n===1)ctx.fillRect(-2,-8,4,16)
+ if(n===2)shape(ctx,hues[n],[[0,-10],[5,4],[0,1],[-5,4]])
+ if(n===4)shape(ctx,hues[n],[[0,-9],[2,-2],[6,0],[2,2],[0,8],[-2,2],[-6,0],[-2,-2]])
+ ctx.fillStyle='white';ctx.fillRect(-1,-2,2,4);ctx.restore()
+}
+const prices=[0,50,100,150,200]
+function plane(ctx,a,b,id=skin,t=trim[id],wing=member&&wings){
+ ctx.save();ctx.translate(a,b)
+ for(let side of [-1,1]){
+ if(t>=1)shape(ctx,hues[id],[[side*7,9],[side*14,9],[side*11,29]])
+ if(t>=2)shape(ctx,'#ffe495',[[side*22,-12],[side*26,0],[side*22,13],[side*19,0]])
+ }
+ if(wing)aurora(ctx,0,0,id);else jet(ctx,0,0,id)
+ ctx.restore()
+}
+function purchaseLook(id,upgrade=false){
+ if(state==='run'||!Number.isInteger(id)||id<0||id>4)return
+ let has=owned.includes(id)
+ if(upgrade&&(!has||trim[id]>=2))return
+ let cost=upgrade?40*(trim[id]+1):has?0:prices[id]
+ if(bank<cost)return
+ let previous=skin
+ if(!has)owned.push(id)
+ if(upgrade)trim[id]++
+ else skin=id
+ bank-=cost;save()
+ if(!saved){bank+=cost;skin=previous;if(upgrade)trim[id]--;if(!has)owned.pop()}
+}
+function garage(id=skin,showNext=false){
+ let box=$('#shop'),has=owned.includes(id),tier=trim[id],cost=40*(tier+1)
+ box.innerHTML='戰機外觀　◎ '+bank+'<br>只改變造型，不影響武器或戰力'
+ let panel=document.createElement('canvas');panel.width=600;panel.height=250
+ panel.style.cssText='display:block;width:100%;height:auto;max-width:350px;margin:6px auto;background:#09142b;border-radius:14px;touch-action:pan-y'
+ let ctx=panel.getContext('2d');ctx.scale(2,2)
+
+ function button(label,action,disabled=false){
+ let el=document.createElement('button');el.textContent=label;el.disabled=disabled;el.onclick=action;box.append(el);return el
+ }
+ ctx.save();ctx.translate(150,55);ctx.scale(1.85,1.85);plane(ctx,0,0,id,tier+Number(showNext));ctx.restore()
+ ctx.fillStyle=hues[id];ctx.font='13px system-ui';ctx.textAlign='center'
+ ctx.fillText(models[id]+' · '+['原裝','雙焰尾流','金翼裝甲'][tier+Number(showNext)],150,119)
+ box.append(panel)
+ for(let i=0;i<5;i++){
+ let el=button(models[i]+(i===skin?' ✓':owned.includes(i)?'':' ◎'+prices[i]),()=>garage(i))
+ el.style.cssText='width:48%;margin:3px 1%;padding:9px 1px;'+(id===i?'outline:1px solid #beff52':'')
+ }
+ if(!showNext){
+ button(has?(id===skin?'已裝備':'免費換裝'):'購買並裝備 · ◎ '+prices[id],()=>{purchaseLook(id);garage(id)},id===skin||!has&&bank<prices[id])
+ if(has&&tier<2)button('預覽外觀升級 · ◎ '+cost,()=>garage(id,true))
+ }else{
+ button('確認外觀升級 · ◎ '+cost,()=>{purchaseLook(id,true);garage(id)},bank<cost)
+ button('取消預覽',()=>garage(id))
+ }
+ if(member)button(wings?'關閉月卡極光翼':'開啟月卡極光翼',()=>{wings=!wings;save();garage(id)})
+ button('返回改裝站',shop)
+}
+function preview(box){
+ let b=document.createElement('button');b.className='try'
+ b.textContent='戰機外觀 · '+models[skin]+'　購買／換裝／升級'
+ b.onclick=()=>garage();box.append(b)
+}
+let trial=null
+const interval=rank=>.19-.018*rank
+function openTrial(i){
+ if(state==='run'||lv[i]>=4)return
+ let cost=25*(lv[i]+1),box=$('#range'),confirm=$('#confirmTrial')
+ trial={i,rank:lv[i],t:0}
+ $('#balance').textContent='持有 '+bank+' 金幣 · 試射不扣款'
+ confirm.disabled=bank<cost
+ confirm.textContent=bank<cost?'還差 '+(cost-bank)+' 金幣':'確認升級 · '+cost+' 金幣'
+ confirm.onclick=()=>{
+ if(!trial||trial.rank!==lv[i]||bank<cost)return
+ trial=null;box.close();buy(i)
+ }
+ $('#cancelTrial').onclick=()=>{trial=null;box.close()}
+ box.oncancel=()=>{trial=null}
+ box.showModal()
+}
+function rangeFrame(dt){
+ let ctx=$('#demo').getContext('2d')
+ trial.t+=dt
+ ctx.setTransform(2,0,0,2,0,0)
+ ctx.fillStyle='#050e21';ctx.fillRect(0,0,340,270)
+ ctx.fillStyle='#142a44';ctx.fillRect(170,0,170,270)
+ ctx.textAlign='center'
+ for(let side=0;side<2;side++){
+ let n=lv[5]+(trial.i===5?side:0),delay=interval(lv[1]+(trial.i===1?side:0)),mid=85+side*170
+ ctx.fillStyle=side?'#beff52':'#c8ddff';ctx.font='bold 14px system-ui'
+ let special=trial.pass?side:member;ctx.fillText(trial.pass?(side?'極光月卡':'一般裝備'):(side?'升級後':'目前')+' Lv.'+(trial.rank+side),mid,21)
+ ctx.fillStyle=hues[n];ctx.font='12px system-ui'
+ ctx.fillText(models[skin]+' · '+ammo[n],mid,42)
+ if(special){
+ plane(ctx,mid,215,skin,trim[skin],trial.pass||wings)
+ for(let a=trial.t%delay;a<.49&&a<=trial.t;a+=delay)comet(ctx,mid+35,199-a*285,0)
+ }else plane(ctx,mid,215,skin,trim[skin],false)
+ for(let j=0;j<=n;j++){
+ let dx=(j-n/2)*11
+ for(let age=trial.t%delay;age<.49&&age<=trial.t;age+=delay){
+ projectile(ctx,mid+dx*(1+age*2.8),199-age*285,n,Math.atan(dx*2.8/285))
+ }
+ }
+ ctx.fillStyle='white';ctx.fillText((n+1+Number(special))+' 發／輪 · 每秒 '+(1/delay).toFixed(1)+' 輪',mid,258)
+ }
+}
+function monthlyBonus(d=new Date()){
+ let day=d.toDateString()
+ if(!member||passDay===day)return
+ let old=passDay;passDay=day;bank+=50;save()
+ if(!saved){bank-=50;passDay=old}
+}
+function setMembership(active){
+ member=active===true;monthlyBonus()
+ if(state==='intro'||state==='end')shop()
+ return saved
+}
+function aurora(ctx,a,b,n){
+ ctx.save();ctx.translate(a,b)
+ for(let side of [-1,1]){
+ ctx.save();ctx.scale(side,1)
+ shape(ctx,'#db78ff',[[3,0],[30,-19],[24,9],[11,18],[16,0]])
+ shape(ctx,'#77ffff',[[15,6],[32,-10],[24,13],[14,20]])
+ ctx.restore()
+ }
+ jet(ctx,0,0,n);ctx.restore()
+}
+function comet(ctx,a,b,angle){
+ ctx.save();ctx.translate(a,b);ctx.rotate(angle)
+ shape(ctx,'#e86cff',[[0,-12],[7,0],[0,16],[-7,0]])
+ shape(ctx,'white',[[0,-8],[3,0],[0,7],[-3,0]])
+ ctx.restore()
+}
+function passPreview(){
+ let box=$('#range'),button=$('#confirmTrial')
+ trial={pass:true,t:0,i:-1,rank:lv[5]}
+ $('#balance').textContent='每日額外 50 金幣 · 極光翼造型 · 每輪追加 1 枚彗星彈'
+ button.disabled=false
+ button.textContent=window.webkit?.messageHandlers?.store?'前往 App Store 商店':'僅供試射 · 返回改裝站'
+ button.onclick=()=>{trial=null;box.close();window.webkit?.messageHandlers?.store?.postMessage('open')}
+ $('#cancelTrial').onclick=()=>{trial=null;box.close()}
+ box.oncancel=()=>{trial=null};box.showModal()
+}
+function shop(){
+ let box=$('#shop');box.innerHTML='改裝站　◎ '+bank+(saved?'':'（僅本次有效）')
+ let pass=document.createElement('button');pass.className='try'
+ pass.textContent=member?'極光月卡 · '+(saved?'今日 +50 已領取':'存檔失敗')+' · 查看':'極光月卡 · 每日 +50 · 免費試射'
+ pass.onclick=passPreview;box.append(pass)
+ preview(box)
+ ;['護盾時間 +0.2 秒','射速提升','擊落獎勵 +2','每局護盾 +1','裝甲耐久 +1','武器 '+(lv[5]<4?'→ ':'')+ammo[Math.min(4,lv[5]+1)]].forEach((name,i)=>{
+ let b=document.createElement('button'),cost=25*(lv[i]+1)
+ b.textContent=name+'　Lv.'+lv[i]+(lv[i]===4?'　已滿':'　◎ '+cost)
+ if(i===5)b.textContent=lv[i]===4?'武器 Lv.4　五星齊射 · 已滿':'武器 Lv.'+lv[i]+' → '+ammo[lv[i]+1]+'　◎ '+cost
+ b.disabled=lv[i]===4||bank<cost;b.onclick=()=>buy(i)
+ if((i===1||i===5)&&lv[i]<4){
+ b.disabled=false;b.className='try';b.textContent='試射升級 · '+b.textContent;b.onclick=()=>openTrial(i)
+ }
+ box.append(b)
+ })
+ let store=document.createElement('button')
+ let bridge=window.webkit?.messageHandlers?.store
+ store.textContent=bridge?'﹢ 金幣儲值 · App Store':'儲值說明 · iPhone 版'
+ store.onclick=()=>{
+ if(bridge){bridge.postMessage('open');return}
+ box.innerHTML='網頁試玩版無法扣款。iPhone 版預計提供 100、300、600 枚金幣，依 App Store 顯示價格結帳。'
+ let back=document.createElement('button');back.textContent='返回改裝站';back.onclick=shop;box.append(back)
+ }
+ box.append(store)
+}
+function deliverCoins(id,n){
+ if(!/^[0-9]+$/.test(id)||![100,300,600].includes(n))return false
+ if(receipts.includes(id))return true
+ receipts.push(id);bank+=n;save()
+ if(!saved){bank-=n;receipts.pop();return false}
+ if(state==='intro'||state==='end')shop()
+ return true
+}
+function shield(){
+ if(state!=='run'||guard>0||!charges)return
+ charges--;guard=1.2+.2*lv[0];beep(420,1400,.25)
+}
+$('#shield').onpointerdown=e=>{e.preventDefault();shield()}
+function menu(tag,title,body,label,fn){$('section').style.display='grid';$('#tag').textContent=tag;$('h1').textContent=title;$('p').innerHTML=body;$('#go').textContent=label;$('#go').onclick=fn;$('#shop').innerHTML='';if(state!=='pause')shop()}
+function play(){state='run';$('section').style.display='none';drag=null;keys={}}
+function beep(a,b,t){
+ if(!sound)return
+ let o=sound.createOscillator(),v=sound.createGain(),now=sound.currentTime
+ o.type='triangle';o.frequency.value=a;o.frequency.exponentialRampToValueAtTime(b,now+t)
+ v.gain.value=.105;v.gain.exponentialRampToValueAtTime(.001,now+t)
+ o.connect(v);v.connect(sound.destination);o.start();o.stop(now+t)
+}
+function start(){reward();monthlyBonus();try{sound??=new AudioContext();sound.resume()}catch{}reset();play();beep(180,800,.3)}
+function pause(){if(state!=='run')return;state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續滑行',play)}
+$('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
+let y,foes,shots,lasers,level,inv,gun,kills,bonus,particles
+function reward(d=new Date()){
+ let date=[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')
+ if(daily===date)return false
+ daily=date;gain(30);return true
+}
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+function wave(){
+ clock=20;foes=[];shots=[];lasers=[];particles=[];gun=0
+ for(let i=0;i<level+1;i++)foes.push({i,x:w*(i+1)/(level+2),y:h*.24,life:5+level,delay:.4+i*.48})
+}
+function reset(){
+ level=1;elapsed=guard=inv=earned=kills=bonus=crash=0;charges=2+lv[3];x=w/2;y=h*.74;wave()
+}
+function finishRun(ok){
+ state='end'
+ menu('SKY RAID　/　0'+level,ok?'全關突破':'防線失守','擊落 '+kills+' 架　通關獎勵 '+bonus+' 枚<br>本局共賺 <em>'+earned+' 金幣</em>，已入帳','再戰一次',start)
+}
+function clearWave(){
+ let coins=level*20;gain(coins);bonus+=coins;beep(450,1200,.45)
+ if(level===3){finishRun(true);return}
+ state='pause'
+ menu('STAGE 0'+level+'　CLEAR','過關 +'+coins+' 金幣','獎勵已入帳，下一關補回 1 點裝甲。','進入第 '+(level+1)+' 關',()=>{level++;crash=Math.max(0,crash-1);wave();play()})
+}
+function move(dx,dy){x=clamp(x+dx,16,w-16);y=clamp(y+dy,h*.19,h-26);if(x<106&&y>h-110)y=h-110}
+c.onpointerdown=e=>{if(state==='run'&&!drag){c.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}}
+c.onpointermove=e=>{if(drag&&drag.id===e.pointerId){move(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}
+c.onpointerup=c.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
+window.onkeydown=e=>{keys[e.key]=true;if(e.code==='KeyS')shield();if(e.key==='Escape')pause()}
+window.onkeyup=e=>keys[e.key]=false
+function burst(a,b,color){for(let i=0;i<12;i++)particles.push({x:a,y:b,vx:Math.cos(i*2.4)*94,vy:Math.sin(i*2.4)*94,t:.32,color})}
+function step(dt){
+ let v=dt*340
+ move(v*((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)),v*((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)))
+ elapsed+=dt;clock-=dt;guard=Math.max(0,guard-dt);inv-=dt;gun-=dt
+ for(let e of foes){
+ e.x=w*((e.i+1)/(level+2)+.108*Math.sin(elapsed*1.75+e.i*3));e.y=h*(.256+.045*Math.cos(elapsed*2+e.i))
+ e.delay-=dt;if(e.life<=0)continue
+ if(e.delay<=0){
+ e.delay=1.95-level*.26
+ let angle=Math.atan2(y-e.y,x-e.x),s=h*(.27+level*.06)
+ if(Math.hypot(y-e.y,x-e.x)<65)continue
+ for(let j=1-level;j<level;j++){let a=angle+j*.24;shots.push({x:e.x,y:e.y,vx:s*Math.cos(a),vy:s*Math.sin(a)})}
+ }
+ }
+ let alive=foes.filter(e=>e.life>0)
+ if(gun<=0&&alive.length){
+ alive.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))
+ let n=lv[5]
+ for(let j=0;j<=n;j++){
+ let offset=(j-n/2)*11
+ lasers.push({x:x+offset,y:y-12,target:alive[j%alive.length],n,angle:0})
+ }
+ if(member)lasers.push({x:x+25,y:y-10,target:alive[n%alive.length],n,angle:0,comet:true})
+ gun=interval(lv[1])
+ }
+ lasers=lasers.filter(l=>{
+ let e=l.target,dx=e.x-l.x,dy=e.y-l.y,d=Math.hypot(dx,dy),a=h*1.65*dt
+ if(e.life<=0)return false
+ if(d<=a+10){
+ e.life--
+ if(e.life<=0){kills++;gain(3+2*lv[2]);burst(e.x,e.y,'#ffbd56');beep(330,90,.12);e.delay=1.4}
+ return false}
+ l.angle=Math.atan2(dy,dx)+Math.PI/2;l.x+=a*dx/d;l.y+=a*dy/d;return true})
+ for(let e of foes)if(e.life<=0&&e.delay<=.42){e.life=5+level;e.delay=.12}
+ shots=shots.filter(b=>{
+ b.x+=dt*b.vx;b.y+=dt*b.vy
+ if(Math.hypot(b.x-x,b.y-y)<(guard>0?39:11)){
+ if(!guard&&inv<=0){crash++;inv=1.1;beep(170,42,.25)}
+ burst(b.x,b.y,guard?'#55fffe':'#ff5353');return false}
+ return b.x>-10&&b.x<w+10&&b.y>0&&b.y<h+10})
+ particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;return (p.t-=dt)>0})
+ if(crash>=3+lv[4])finishRun(false)
+ else if(clock<=0)clearWave()
+}
+function dot(a,b,r,col){g.fillStyle=col;g.beginPath();g.arc(a,b,r,0,7);g.fill()}
+function ship(a,b,bad){
+ g.save();g.translate(a,b);if(bad)g.rotate(Math.PI)
+ g.fillStyle=bad?'#ff4685':'#49e4ff';g.beginPath()
+ for(let [u,v] of [[0,-21],[6,-4],[20,9],[19,15],[5,10],[0,15],[-5,10],[-19,15],[-20,9],[-6,-4]])g.lineTo(u,v)
+ g.closePath();g.fill()
+ dot(0,-2,6,'#102040');dot(0,-2,3,'#fff');dot(0,16,3+Math.sin(elapsed*30),bad?'#ff9456':'#beff52');g.restore()
+}
+function draw(){
+ let bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#301448');bg.addColorStop(.55,'#08152e');bg.addColorStop(1,'#072b42');g.fillStyle=bg;g.fillRect(0,0,w,h)
+ for(let i=1;i<135;i++)dot(i*121.19%w,(i*71+elapsed*(25+i%5*18))%h,.4+i%3*.5,'#d8eeff77')
+ for(let e of foes)if(e.life>0){ship(e.x,e.y,true);g.fillStyle='#fe7e9d';g.fillRect(e.x-15,e.y-23,30*e.life/(5+level),3)}
+ for(let l of lasers)if(l.comet)comet(g,l.x,l.y,l.angle);else projectile(g,l.x,l.y,l.n,l.angle)
+ for(let p of particles)dot(p.x,p.y,p.t*8,p.color)
+ if(guard){dot(x,y,35,'#55ffff44');g.strokeStyle='#61ffff';g.lineWidth=2;g.stroke()}
+ if(inv<=0||Math.floor(elapsed*14)%2)plane(g,x,y)
+ dot(x,y,4,'white')
+ for(let b of shots){dot(b.x,b.y,10,'#ff362950');dot(b.x,b.y,6,'#ff4928');dot(b.x,b.y,3,'#fff69e')}
+ $('#left').textContent=Math.ceil(Math.max(0,clock))+' s';$('#time').textContent=level+' / 3'
+ $('#money').textContent='◎ '+bank+'　+'+earned;$('#hint').textContent='裝甲 '+Math.max(0,3+lv[4]-crash)+' / '+(3+lv[4])
+ $('i').style.width=Math.max(0,clock*5)+'%'
+ $('#shield').disabled=guard>0||!charges;$('#shield').textContent=guard>0?guard.toFixed(1)+' s':'護盾 ×'+charges
+}
+function frame(t){let dt=Math.min(.033,(t-stamp)/1000);stamp=t;if(state==='run')step(dt);draw();if(trial)rangeFrame(dt);requestAnimationFrame(frame)}
+reset();state='intro'
+menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>自動開火，閃開橘紅色敵彈！</em><br>每關生存 20 秒，依序獲得 20、40、60 金幣。','出擊',start)
+requestAnimationFrame(frame)
+</script></html>

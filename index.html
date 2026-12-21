@@ -976,7 +976,13 @@
       gap: 12px;
     }
 
+    #contact { scroll-margin-top: 100px; }
+    .price-card:hover, .price-card:focus-visible { outline: 2px solid var(--cyan); }
     .price-card {
+      display: flex;
+      flex-direction: column;
+      color: inherit;
+      text-decoration: none;
       padding: 20px;
       border: 1px solid var(--line);
       border-radius: 8px;
@@ -993,11 +999,12 @@
       font-size: 20px;
     }
 
-    .price-card .price {
-      margin: 0 0 14px;
+    .price-card .quote-link {
+      margin-top: auto;
+      padding-top: 18px;
       color: var(--cyan);
-      font-size: 28px;
-      font-weight: 950;
+      font-size: 15px;
+      font-weight: 700;
     }
 
     .price-card ul {
@@ -1414,6 +1421,18 @@
       .hero-content,
       .footer-inner { width: min(100% - 24px, 1180px); }
     }
+
+    .sky-game {scroll-margin-top:105px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:0 0 26px;padding:24px;border:1px solid #395478;border-radius:22px;background:radial-gradient(ellipse at left bottom,#253461,transparent 65%),#091528;color:#fff}
+    .sky-game img {border-radius:20px;width:86px;height:86px}
+    .sky-game .sky-copy {flex:1 1 260px}
+    .sky-game .sky-copy h3 {font-size:24px;margin:3px 0 6px;color:white}
+    .sky-game .sky-copy p {font-size:14px;line-height:1.6;color:#cdddf5;margin:0}
+    .sky-game .sky-copy strong {font-size:13px;letter-spacing:2px;color:#bcff47}
+    .sky-links {display:flex;flex-wrap:wrap;gap:10px}
+    .sky-links a {color:#f4faff;font-size:15px;font-weight:700;text-decoration:none;padding:12px 16px;border:1px solid #6796ba;border-radius:12px}
+    .sky-links a:first-child {color:#0a192d;background:#bcff47;border-color:#bcff47}
+    .sky-links a:hover {outline:2px solid #61ddff}
+    @media(max-width:600px){.sky-game{padding:16px;gap:12px}.sky-game img{width:54px;height:54px}.sky-game .sky-copy{flex-basis:170px}.sky-game .sky-copy h3{font-size:18px}.sky-links{width:100%}.sky-links a{flex:1;text-align:center;padding:12px 4px}}
   </style>
 </head>
 <body>
@@ -1572,6 +1591,19 @@
           <a class="small-button" href="crovantix-portfolio.html">more&gt;&gt;</a>
         </div>
       </div>
+      <article class="sky-game" id="games" aria-labelledby="sky-title">
+        <img src="sky-raid.png" alt="" width="86" height="86">
+        <div class="sky-copy">
+          <strong>遊戲</strong>
+          <h3 id="sky-title">星際突圍 · Sky Raid</h3>
+          <p>拖曳戰機閃避彈幕，撐過三波敵襲。手機或電腦都能線上玩。</p>
+          <p>電腦離線版請解壓縮後，用瀏覽器開啟 sky-raid.html。</p>
+        </div>
+        <div class="sky-links">
+          <a href="sky-raid.html">立即遊玩</a>
+          <a href="downloads/sky-raid.zip" download>下載遊戲 ZIP</a>
+        </div>
+      </article>
       <div class="portfolio-grid" id="featuredPortfolioGrid">
         <article class="portfolio" style="--accent:#55d7ff">
           <div class="app-mark">法</div>
@@ -1706,40 +1738,39 @@
   <section class="section alt" id="pricing">
     <div class="wrap">
       <div class="section-head">
-        <h2>服務方案價格</h2>
-        <p>以下為針對網頁設計、App設計等軟體開發初步估價區間，實際報價會依頁面數、AI 功能、後端、雲端、金流與上架需求調整。</p>
+        <h2>服務方案</h2>
       </div>
       <div class="pricing-grid">
-        <article class="price-card">
+        <a href="#contact" class="price-card">
           <h3>Prototype</h3>
-          <p class="price">NT$ 30,000 起</p>
           <ul>
             <li>App 流程規劃</li>
             <li>可點擊介面原型</li>
             <li>品牌視覺方向</li>
             <li>適合提案、募資、內部確認</li>
           </ul>
-        </article>
-        <article class="price-card featured">
+          <span class="quote-link">聯絡與報價需求 →</span>
+        </a>
+        <a href="#contact" class="price-card featured">
           <h3>Launch</h3>
-          <p class="price">NT$ 120,000 起</p>
           <ul>
             <li>App 前端開發</li>
             <li>會員註冊與設定頁</li>
             <li>AI / API 初步串接</li>
             <li>上架準備與測試協助</li>
           </ul>
-        </article>
-        <article class="price-card">
+          <span class="quote-link">聯絡與報價需求 →</span>
+        </a>
+        <a href="#contact" class="price-card">
           <h3>Cloud Scale</h3>
-          <p class="price">專案報價</p>
           <ul>
             <li>後端 API 與雲端資料庫</li>
             <li>金流、訂閱、點數系統</li>
             <li>管理後台與資料保存</li>
             <li>長期維護與版本迭代</li>
           </ul>
-        </article>
+          <span class="quote-link">聯絡與報價需求 →</span>
+        </a>
       </div>
     </div>
   </section>
@@ -2007,6 +2038,12 @@
         "問答、語音、分析、分享": "Q&A, Voice, Analysis, Sharing",
         "登入、會員、點數、紀錄": "Login, Members, Credits, Records",
         "資料庫與後端服務": "Databases And Backend Services",
+        "遊戲": "Games",
+        "星際突圍 · Sky Raid": "Sky Raid",
+        "拖曳戰機閃避彈幕，撐過三波敵襲。手機或電腦都能線上玩。": "Drag to dodge enemy fire and survive three waves. Play on mobile or desktop.",
+        "電腦離線版請解壓縮後，用瀏覽器開啟 sky-raid.html。": "To play offline on desktop, unzip the download and open sky-raid.html in your browser.",
+        "立即遊玩": "Play now",
+        "下載遊戲 ZIP": "Download ZIP",
         "作品集": "Portfolio",
         "以下展示多種可商業化 App 場景，包含 AI 回覆、會員註冊、點數方案、聯絡表單、資料庫與雲端後端需求。": "These portfolio examples show commercial app scenarios, including AI responses, member registration, credit plans, contact forms, databases, and cloud backend needs.",
         "more": "more",
@@ -2091,19 +2128,16 @@
         "實作前端、後端 API、雲端資料庫、AI 服務與金流或通知。": "Implement frontend, backend APIs, cloud databases, AI services, payments, and notifications.",
         "上架維護": "Launch And Support",
         "協助測試、上架、版本更新、資料備份、錯誤修正與功能擴充。": "Support testing, launch, version updates, backups, bug fixes, and feature expansion.",
-        "服務方案價格": "Service Plans",
-        "以下為針對網頁設計、App設計等軟體開發初步估價區間，實際報價會依頁面數、AI 功能、後端、雲端、金流與上架需求調整。": "These are initial estimate ranges for website design, app design, and software development. Final pricing depends on page count, AI features, backend, cloud, payments, and launch requirements.",
-        "NT$ 30,000 起": "From NT$30,000",
+        "服務方案": "Service Plans",
+        "聯絡與報價需求 →": "Request a quote →",
         "App 流程規劃": "App flow planning",
         "可點擊介面原型": "Clickable UI prototype",
         "品牌視覺方向": "Brand visual direction",
         "適合提案、募資、內部確認": "For proposals, fundraising, and internal alignment",
-        "NT$ 120,000 起": "From NT$120,000",
         "App 前端開發": "App frontend development",
         "會員註冊與設定頁": "Member registration and settings",
         "AI / API 初步串接": "Initial AI / API integration",
         "上架準備與測試協助": "Launch preparation and testing support",
-        "專案報價": "Custom Quote",
         "後端 API 與雲端資料庫": "Backend APIs and cloud databases",
         "金流、訂閱、點數系統": "Payments, subscriptions, and credits",
         "管理後台與資料保存": "Admin panels and data retention",

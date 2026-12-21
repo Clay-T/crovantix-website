@@ -914,6 +914,18 @@
       .hero-content,
       .footer-inner { width: min(100% - 24px, 1180px); }
     }
+
+    .sky-game {scroll-margin-top:105px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:0 0 26px;padding:24px;border:1px solid #395478;border-radius:22px;background:radial-gradient(ellipse at left bottom,#253461,transparent 65%),#091528;color:#fff}
+    .sky-game img {border-radius:20px;width:86px;height:86px}
+    .sky-game .sky-copy {flex:1 1 260px}
+    .sky-game .sky-copy h3 {font-size:24px;margin:3px 0 6px;color:white}
+    .sky-game .sky-copy p {font-size:14px;line-height:1.6;color:#cdddf5;margin:0}
+    .sky-game .sky-copy strong {font-size:13px;letter-spacing:2px;color:#bcff47}
+    .sky-links {display:flex;flex-wrap:wrap;gap:10px}
+    .sky-links a {color:#f4faff;font-size:15px;font-weight:700;text-decoration:none;padding:12px 16px;border:1px solid #6796ba;border-radius:12px}
+    .sky-links a:first-child {color:#0a192d;background:#bcff47;border-color:#bcff47}
+    .sky-links a:hover {outline:2px solid #61ddff}
+    @media(max-width:600px){.sky-game{padding:16px;gap:12px}.sky-game img{width:54px;height:54px}.sky-game .sky-copy{flex-basis:170px}.sky-game .sky-copy h3{font-size:18px}.sky-links{width:100%}.sky-links a{flex:1;text-align:center;padding:12px 4px}}
   </style>
 </head>
 <body>
@@ -939,6 +951,19 @@
         <h2>所有作品</h2>
         <p>完整展示 Crovantix Technologies 已建立的 App 原型與商業化產品情境。</p>
       </div>
+      <article class="sky-game" id="games" aria-labelledby="sky-title">
+        <img src="sky-raid.png" alt="" width="86" height="86">
+        <div class="sky-copy">
+          <strong>遊戲</strong>
+          <h3 id="sky-title">星際突圍 · Sky Raid</h3>
+          <p>拖曳戰機閃避彈幕，撐過三波敵襲。手機或電腦都能線上玩。</p>
+          <p>電腦離線版請解壓縮後，用瀏覽器開啟 sky-raid.html。</p>
+        </div>
+        <div class="sky-links">
+          <a href="sky-raid.html">立即遊玩</a>
+          <a href="downloads/sky-raid.zip" download>下載遊戲 ZIP</a>
+        </div>
+      </article>
       <div class="portfolio-grid">
         <article class="portfolio" style="--accent:#55d7ff">
           <div class="app-mark">法</div>
