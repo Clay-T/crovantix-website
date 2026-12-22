@@ -6,8 +6,11 @@
 #shield{left:5%;background:#60ecff;color:#062744}#shield:disabled{background:#25435d;color:#9ab9cf}#shield.alert{box-shadow:0 0 25px #64ffff;outline:3px solid white}footer{flex-direction:column;font-size:12px}footer b{font-size:18px}article{margin-top:1vh}#msg{top:20%;font-size:18px}
 footer{bottom:auto;top:15%;align-items:end;pointer-events:none}#velocity{display:none}article{margin:0}section{padding:4%}
 section{touch-action:pan-y}#shield{width:82px}#msg{top:43%;pointer-events:none}#money{top:14%}footer{top:14%}h1{font-size:36px}p{margin:8px 0}dialog{width:min(94vw,420px);max-height:95dvh;padding:16px;background:#101c38;color:white;border:1px solid #456289;border-radius:22px;text-align:center;touch-action:pan-y}dialog::backdrop{background:#020916e8}dialog canvas{height:auto;display:block;margin:12px 0;border-radius:14px;touch-action:pan-y}dialog button{margin-top:10px;padding:12px}#cancelTrial,dialog button:disabled{background:#253557;color:#d7edff}#shop button.try{color:#beff52;border:1px solid #719f42}
+#pattern{position:absolute;right:5%;bottom:max(2%,env(safe-area-inset-bottom));width:90px;height:70px;background:#edff8d;border-radius:22px;padding:0;font-size:16px}
+.sector{display:flex;gap:4px;margin:14px 0;background:linear-gradient(transparent 53%,#52accc 54% 57%,transparent 58%)}.sector:nth-child(odd){flex-direction:row-reverse}
+#shop .sector button{white-space:pre-line;padding:12px 0;font-size:13px;border:1px solid #4fbfc1;color:#baffdc}#shop .sector button:disabled{opacity:.62;border-color:#536080}#shop .sector .bossNode{background:#552449;color:#ffd483}
 </style>
-<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><button id=go></button><div id=shop></div></article></section></main><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
+<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=pattern>直射</button><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><button id=go></button><div id=shop></div></article></section></main><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),finish=1200
 let charges,guard,shot,nextFire,elapsed,shake,near,sound,dead,phase
@@ -15,11 +18,12 @@ let w,h,x,clock,state,stamp=0,drag,keys={},crash
 
 function resize(){let d=Math.min(2,devicePixelRatio);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)}
 resize();window.onresize=resize
+let stars={}
 let lab={made:[],bought:[],tools:[false,false],active:[null,null]}
 let skin=0,owned=[0],trim=[0,0,0,0,0],wings=true
 let member=false,passDay='',daily='',receipts=[],bank=0,lv=[0,0,0,0,0,0],earned=0,air=0,cool=0,saved=true
-try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
-function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab}));saved=true}catch{saved=false}}
+try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){stars=data.stars||{};lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
+function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab,stars}));saved=true}catch{saved=false}}
 function gain(n){earned+=n;bank+=n;save()}
 function buy(i){
  let cost=25*(lv[i]+1)
@@ -147,17 +151,19 @@ function rangeFrame(dt){
  let special=trial.pass?side:member;ctx.fillText(trial.pass?(side?'極光月卡':'一般裝備'):(side?'升級後':'目前')+' Lv.'+(trial.rank+side),mid,21)
  ctx.fillStyle=hues[n];ctx.font='12px system-ui'
  ctx.fillText(models[skin]+' · '+ammo[n],mid,42)
- if(special){
- plane(ctx,mid,215,skin,trim[skin],trial.pass||wings)
- for(let a=trial.t%delay;a<.49&&a<=trial.t;a+=delay)comet(ctx,mid+(n+1)*5.5,199-a*285,0)
- }else plane(ctx,mid,215,skin,trim[skin],false)
- for(let j=0;j<=n;j++){
- let dx=(j-(n+Number(special))/2)*11
+ plane(ctx,mid,215,skin,trim[skin],trial.pass?!!side:member&&wings)
+ let count=n+1+Number(special)+(mode===1?2:0)
+ if(mode===1)delay*=1.35
+ for(let j=0;j<count;j++){
+ let off=j-(count-1)/2
  for(let age=trial.t%delay;age<.49&&age<=trial.t;age+=delay){
- projectile(ctx,mid+dx,199-age*285,n,0)
+ let angle=mode===1?off*.17:mode===2?.38*Math.sin(Math.round((trial.t-age)/delay)*.65):0
+ let bx=mid+off*(mode===1?4:9)+age*220*Math.sin(angle),by=199-age*285*Math.cos(angle)
+ if(special&&j===count-1)comet(ctx,bx,by,angle)
+ else projectile(ctx,bx,by,n,angle)
  }
  }
- ctx.fillStyle='white';ctx.fillText((n+1+Number(special))+' 發／輪 · 每秒 '+(1/delay).toFixed(1)+' 輪',mid,258)
+ ctx.fillStyle='white';ctx.fillText(modes[mode]+' · '+count+' 發／輪 · '+(1/delay).toFixed(1)+' 輪/秒',mid,258)
  }
 }
 function monthlyBonus(d=new Date()){
@@ -339,7 +345,7 @@ function connectRoom(op,code){
 async function syncRoom(session){
  if(team!==session)return
  let op=session.op||'poll';session.op=null
- let data={code:session.code,key:session.key,op,shield:sendGuard}
+ let data={pattern:mode,code:session.code,key:session.key,op,shield:sendGuard}
  if(state==='run'){data.x=x/w;data.y=y/h}
  sendGuard=false
  try{
@@ -360,11 +366,11 @@ async function syncRoom(session){
  const scale=b=>({...b,x:b.x*w,y:b.y*h})
  remote=d.players.filter(p=>p.id!==d.id).map(scale)
  foes=d.foes.map(scale);lasers=d.lasers.map(scale);shots=d.shots.map(scale)
+ for(let row of d.results||[])if(row[0]>(session.completed||0)){recordStage(...row);session.completed=row[0];session.toast=performance.now()+3500;session.last='第 '+row[0]+' 關 · '+rate(...row)+' 星 · 本局共 +'+bonus+' 金幣'}
+ stageBase=d.base||0
  level=d.level;clock=d.clock;elapsed=d.elapsed;guard=me.guard;charges=me.charges;inv=me.inv
- session.hp=d.hp;session.max=d.maxhp;kills=d.kills;bonus=d.bonus
- let amount=bonus+3*kills
- if(amount>session.paid){gain(amount-session.paid);session.paid=amount}
- if(d.mode!=='run'){team=null;remote=[];$('#pause').textContent='Ⅱ';$('#pause').style.width='';finishRun(d.mode==='won');return}
+ session.hp=d.hp;session.max=d.maxhp;kills=d.kills
+ if(d.mode!=='run'){if(d.mode==='lost')stageInfo='';team=null;remote=[];$('#pause').textContent='Ⅱ';$('#pause').style.width='';finishRun(d.mode==='won');return}
  }
  setTimeout(()=>syncRoom(session),d.mode==='wait'?550:45)
  }catch{if(team===session)exitRoom('多人伺服器連線中斷，請重新加入。')}
@@ -372,6 +378,7 @@ async function syncRoom(session){
 
 function shop(){
  let box=$('#shop');box.innerHTML='改裝站　◎ '+bank+(saved?'':'（僅本次有效）')
+ action(box,'關卡路線 · 100 關',route).className='try'
  action(box,localFeatures()?'組隊闖關 · 2～3 人':'組隊闖關 · 限伺服器測試版',lobby).className='try'
  action(box,'造型工坊 · 自製戰機與武器',()=>studio()).className='try'
  action(box,'我的收藏',locker);action(box,localFeatures()?'玩家市集':'玩家市集 · 限伺服器測試版',()=>market())
@@ -379,7 +386,7 @@ function shop(){
  pass.textContent=member?'極光月卡 · '+(saved?'今日 +50 已領取':'存檔失敗')+' · 查看':'極光月卡 · 每日 +50 · 免費試射'
  pass.onclick=passPreview;box.append(pass)
  preview(box)
- ;['護盾時間 +0.2 秒','射速提升','擊落獎勵 +2','每局護盾 +1','裝甲耐久 +1','武器 '+(lv[5]<4?'→ ':'')+ammo[Math.min(4,lv[5]+1)]].forEach((name,i)=>{
+ ;['護盾時間 +0.2 秒','射速提升','每顆新星 +2','每局護盾 +1','裝甲耐久 +1','武器 '+(lv[5]<4?'→ ':'')+ammo[Math.min(4,lv[5]+1)]].forEach((name,i)=>{
  let b=document.createElement('button'),cost=25*(lv[i]+1)
  b.textContent=name+'　Lv.'+lv[i]+(lv[i]===4?'　已滿':'　◎ '+cost)
  if(i===5)b.textContent=lv[i]===4?'武器 Lv.4　五星齊射 · 已滿':'武器 Lv.'+lv[i]+' → '+ammo[lv[i]+1]+'　◎ '+cost
@@ -423,7 +430,7 @@ function beep(a,b,t){
  o.connect(v);v.connect(sound.destination);o.start();o.stop(now+t)
 }
 function start(){if(team)return;reward();monthlyBonus();try{sound??=new AudioContext();sound.resume()}catch{}reset();play();beep(180,800,.3)}
-function pause(){if(state!=='run')return;if(team){if(!document.hidden&&confirm('確定退出合作闖關？'))exitRoom('已離開隊伍');return}state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續戰鬥',play)}
+function pause(){if(state!=='run')return;if(team){if(!document.hidden&&confirm('確定退出合作闖關？'))exitRoom('已離開隊伍');return}state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續戰鬥',play);action($('#shop'),'離開本關，查看路線',route)}
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 let y,foes,shots,lasers,level,inv,gun,kills,bonus,particles
 function reward(d=new Date()){
@@ -432,28 +439,112 @@ function reward(d=new Date()){
  daily=date;gain(30);return true
 }
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+const modes=['直射','散射','擺射'],finalLevel=100
+let mode=0,stageBase=0,stageInfo='',shotIndex=0
+try{let progress=JSON.parse(localStorage.getItem('skyPath')||'{}');mode=progress.mode||0}catch{}
+function remember(){try{localStorage.setItem('skyPath',JSON.stringify({mode}))}catch{}}
+function switchMode(){mode=(mode+1)%3;remember();beep(450,730,.1)}
+$('#pattern').onclick=switchMode
+const duration=n=>n%5?20:40,goal=n=>5+Math.floor(n/10)
+function rate(n,k,time){
+ const required=n%5?goal(n):3
+ return Math.min(3,Math.floor(3*k/required))+(time<=duration(n)*.65?2:time<=duration(n)*.85?1:0)
+}
+function recordStage(n,k,time){
+ const score=rate(n,k,time),prev=stars[n],extra=Math.max(0,score-(prev??0))
+ let coins=extra*(10+2*lv[2])*(n%5?1:2)
+ stars[n]=Math.max(prev??0,score)
+ bank+=coins;save()
+ if(!saved){
+   bank-=coins;coins=0
+   if(prev===undefined)delete stars[n];else stars[n]=prev
+ }
+ earned+=coins;bonus+=coins
+ stageInfo='★'.repeat(score)+'☆'.repeat(5-score)+'　'+score+'/5<br>第 '+n+' 關 · 擊落 '+k+' 架 · '+time.toFixed(1)+' 秒<br>'+(saved?'最高 '+stars[n]+' 星 · '+(extra?'新增 '+extra+' 星，獲得 '+coins+' 金幣':'沒有新增星星，獎勵 0 金幣'):'存檔失敗，未發放獎勵')
+ return coins
+}
+const bossNames=['赤蠍','冰翼','蒼雷','星環','焰獅','重錘','幻蝶','黑曜','月蝕','風暴','鐵壁','夜鷹','深淵','天秤','龍牙','巨鯨','鳳凰','星核','日冕','終焉']
+function bossArt(ctx,a,b,index,scale=1){
+ const family=(index-1)%5,rank=Math.floor((index-1)/5),hue=(index*137+195)%360
+ const metal='hsl('+hue+',76%,53%)',light='hsl('+hue+',97%,80%)'
+ ctx.save();ctx.translate(a,b);ctx.scale(scale,scale)
+ const wings=[
+ [[5,-15],[31,-24],[41,-10],[34,21],[24,29],[27,4],[10,10]],
+ [[4,-9],[48,-27],[39,-1],[18,16],[10,10]],
+ [[8,-14],[23,-17],[31,0],[39,-9],[34,16],[18,26],[10,4]],
+ [[9,-19],[33,-12],[44,3],[32,17],[16,19],[29,2],[8,-3]],
+ [[8,-12],[43,-17],[30,3],[41,10],[25,11],[16,29],[7,13]]
+ ]
+ for(let k of [-1,1]){
+ ctx.save();ctx.scale(k,1)
+ shape(ctx,metal,wings[family])
+ shape(ctx,'#14203c',[[9,-7],[28,-12],[22,5],[12,9]])
+ if(rank===1)shape(ctx,light,[[14,-4],[24,-33],[28,-13],[22,0]])
+ if(rank===2)shape(ctx,light,[[17,-6],[50,4],[42,22],[34,8]])
+ if(rank===3)shape(ctx,light,[[9,-9],[14,-35],[20,-23],[34,-34],[25,-7]])
+ for(let j=0;j<=rank;j++){
+ ctx.fillStyle='#1c1330';ctx.fillRect(11+j*6,3,5,13+j*2)
+ ctx.fillStyle='#ffad6e';ctx.fillRect(11+j*6,15+j*2,5,4)
+ }
+ ctx.restore()
+ }
+ shape(ctx,light,[[0,-26],[16,-7],[12,14],[0,26],[-12,14],[-16,-7]])
+ shape(ctx,'#161023',[[0,-21],[12,-5],[9,11],[0,20],[-9,11],[-12,-5]])
+ ctx.fillStyle='#ff5445';ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill()
+ ctx.fillStyle='white';ctx.fillRect(-5,-2,10,4);ctx.restore()
+}
+function route(page=Math.floor((Math.min(100,1+Math.max(0,...Object.keys(stars).map(Number)))-1)/20)){
+ if(!Number.isInteger(page))page=Math.floor((Math.min(100,1+Math.max(0,...Object.keys(stars).map(Number)))-1)/20)
+
+ state='end'
+ menu('SKY RAID　/　'+Object.values(stars).reduce((a,b)=>a+b,0)+' ★','關卡路線','普通關撐過 20 秒或達標提前通關。<br>每 5 關須在 40 秒內擊落 BOSS。<br>擊落數最多 3 星，剩餘時間達 15%／35% 再加 1／2 星。<br>只獎勵新增的星星，每星 '+(10+2*lv[2])+' 金幣，BOSS 雙倍。','返回改裝站',()=>menu('SKY RAID','星際突圍','選擇關卡或從第 1 關出擊。','出擊',start))
+ let box=$('#shop');box.innerHTML=''
+ let nav=document.createElement('div');nav.style.cssText='display:flex;gap:8px';box.append(nav)
+ action(nav,'‹ 上區',()=>route(page-1),page===0)
+ action(nav,'第 '+(page*20+1)+'–'+(page*20+20)+' 關',()=>route(page))
+ action(nav,'下區 ›',()=>route(page+1),page===4)
+ for(let r=0;r<4;r++){
+ let line=document.createElement('div');line.className='sector';box.append(line)
+ for(let j=0;j<5;j++){
+ let n=20*page+5*r+j+1,locked=n>1&&stars[n-1]===undefined
+ let b=action(line,(n%5?'':'♛ ')+n+'\n'+(locked?'鎖定':stars[n]===undefined?'出擊':'★ '+stars[n]),()=>{reset();level=n;wave();play()},locked)
+ if(n%5===0){
+ b.className='bossNode'
+ let icon=document.createElement('canvas');icon.width=100;icon.height=70;icon.style.cssText='width:40px;height:28px;display:block;margin:auto;pointer-events:none'
+ bossArt(icon.getContext('2d'),50,35,n/5,.94);b.append(icon);b.setAttribute?.('aria-label','第 '+n+' 關 '+bossNames[n/5-1]+' '+b.textContent)
+ }
+ }
+ }
+}
 function wave(){
- clock=20;foes=[];shots=[];lasers=[];particles=[];gun=0
- for(let i=0;i<level+1;i++)foes.push({i,x:w*(i+1)/(level+2),y:h*.24,life:5+level,delay:.4+i*.48})
+ stageBase=kills;clock=duration(level);foes=[];shots=[];lasers=[];particles=[];gun=shotIndex=0
+ let count=level%5?Math.min(5,2+Math.floor(level/3)):3
+ for(let i=0;i<count;i++){
+ let boss=level%5===0&&i===1,max=boss?36+level*2:5+Math.ceil(level/12)
+ foes.push({i,x:w*(i+1)/(count+1),y:h*.24,life:max,max,boss,delay:.4+i*.48})
+ }
 }
 function reset(){
- level=1;elapsed=guard=inv=earned=kills=bonus=crash=0;charges=2+lv[3];x=w/2;y=h*.74;wave()
+ stageInfo="";level=1;elapsed=guard=inv=earned=kills=bonus=crash=0;charges=2+lv[3];x=w/2;y=h*.74;wave()
 }
 function finishRun(ok){
  state='end'
- menu('SKY RAID　/　0'+level,ok?'全關突破':'防線失守','擊落 '+kills+' 架　通關獎勵 '+bonus+' 枚<br>本局共賺 <em>'+earned+' 金幣</em>，已入帳','再戰一次',start)
+ menu('SKY RAID　/　'+level,ok?'全關突破':'防線失守',(stageInfo?stageInfo+'<br>':'')+'擊落 '+kills+' 架　通關獎勵 '+bonus+' 枚<br>本局共賺 <em>'+earned+' 金幣</em>，已入帳','再戰一次',start)
 }
 function clearWave(){
- let coins=level*20;gain(coins);bonus+=coins;beep(450,1200,.45)
- if(level===3){finishRun(true);return}
+ let coins=recordStage(level,kills-stageBase,duration(level)-Math.max(0,clock))
+ beep(450,1200,.45)
+ if(level===finalLevel){finishRun(true);return}
  state='pause'
- menu('STAGE 0'+level+'　CLEAR','過關 +'+coins+' 金幣','獎勵已入帳，下一關補回 1 點裝甲。','進入第 '+(level+1)+' 關',()=>{level++;crash=Math.max(0,crash-1);wave();play()})
+ menu('STAGE '+level+'　CLEAR','過關 +'+coins+' 金幣',stageInfo+'<br>下一關補回 1 點裝甲。','進入第 '+(level+1)+' 關',()=>{stageInfo="";level++;crash=Math.max(0,crash-1);wave();play()})
+ action($('#shop'),'查看路線／重玩舊關',route)
+ action($('#shop'),'重挑本關',()=>{let n=level;reset();level=n;wave();play()})
 }
-function move(dx,dy){x=clamp(x+dx,16,w-16);y=clamp(y+dy,h*.19,h-26);if(x<106&&y>h-110)y=h-110}
+function move(dx,dy){x=clamp(x+dx,16,w-16);y=clamp(y+dy,h*.19,h-26);if((x<106||x>w-114)&&y>h-110)y=h-110}
 c.onpointerdown=e=>{if(state==='run'&&!drag){c.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}}
 c.onpointermove=e=>{if(drag&&drag.id===e.pointerId){move(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}
 c.onpointerup=c.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
-window.onkeydown=e=>{keys[e.key]=true;if(e.code==='KeyS')shield();if(e.key==='Escape')pause()}
+window.onkeydown=e=>{keys[e.key]=true;if(e.code==='KeyF'&&!e.repeat&&state==='run')switchMode();if(e.code==='KeyS')shield();if(e.key==='Escape')pause()}
 window.onkeyup=e=>keys[e.key]=false
 function burst(a,b,color){for(let i=0;i<12;i++)particles.push({x:a,y:b,vx:Math.cos(i*2.4)*94,vy:Math.sin(i*2.4)*94,t:.32,color})}
 function step(dt){
@@ -462,33 +553,37 @@ function step(dt){
  if(team)return
  elapsed+=dt;clock-=dt;guard=Math.max(0,guard-dt);inv-=dt;gun-=dt
  for(let e of foes){
- e.x=w*((e.i+1)/(level+2)+.108*Math.sin(elapsed*1.75+e.i*3));e.y=h*(.256+.045*Math.cos(elapsed*2+e.i))
+ e.x=w*((e.i+1)/(foes.length+1)+(e.boss?.19:.09)*Math.sin(elapsed*(e.boss?.85+level*.009:1.75)+e.i*3));e.y=h*(e.boss?.265:.256+.045*Math.cos(elapsed*2+e.i))
  e.delay-=dt;if(e.life<=0)continue
  if(e.delay<=0){
- e.delay=1.95-level*.26
- let angle=Math.atan2(y-e.y,x-e.x),s=h*(.27+level*.06)
+ e.delay=e.boss?(1.55-level*.007)*(e.life<e.max/2?.8:1):1.95-level*.008
+ let angle=Math.atan2(y-e.y,x-e.x),s=h*(.29+level*.0017)
  if(Math.hypot(y-e.y,x-e.x)<65)continue
- for(let j=1-level;j<level;j++){let a=angle+j*.24;shots.push({x:e.x,y:e.y,vx:s*Math.cos(a),vy:s*Math.sin(a)})}
+ let fan=e.boss?3+Math.floor(level/25):Math.min(2,Math.floor(level/12));for(let j=-fan;j<=fan;j++){let a=angle+j*(e.boss?.19:.24)+(e.boss?.12*Math.sin(elapsed*2):0);shots.push({x:e.x,y:e.y,vx:s*Math.cos(a),vy:s*Math.sin(a)})}
  }
  }
  if(gun<=0){
- let n=lv[5],count=n+1+Number(member)
+ let n=lv[5],normal=n+1+Number(member),count=mode===1?normal+2:normal
  for(let j=0;j<count;j++){
- lasers.push({x:x+(j-(count-1)/2)*11,y:y-12,n,angle:0,comet:j>n})
+ let offset=j-(count-1)/2,angle=mode===1?offset*.17:mode===2?.38*Math.sin(shotIndex*.65):0
+ lasers.push({x:x+offset*(mode===1?5:11),y:y-12,n,angle,comet:member&&j===count-1})
  }
- gun=interval(lv[1])
+ shotIndex++;gun=interval(lv[1])*(mode===1?1.35:1)
  }
  lasers=lasers.filter(l=>{
- const startY=l.y
- l.y-=h*1.65*dt
- // Test the whole vertical segment so fast rounds cannot skip a target.
- const e=foes.find(f=>f.life>0&&Math.hypot(f.x-l.x,f.y-clamp(f.y,l.y,startY))<=17)
+ const angle=l.angle||0,dist=h*1.65*dt,dx=dist*Math.sin(angle),dy=-dist*Math.cos(angle)
+ const e=foes.find(f=>{
+ if(f.life<=0)return false
+ let u=clamp(((f.x-l.x)*dx+(f.y-l.y)*dy)/(dist*dist||1),0,1)
+ return Math.hypot(f.x-l.x-u*dx,f.y-l.y-u*dy)<=(f.boss?35:17)
+ })
+ l.x+=dx;l.y+=dy
  if(e){
  e.life--
- if(e.life<=0){kills++;gain(3+2*lv[2]);burst(e.x,e.y,'#ffbd56');beep(330,90,.12);e.delay=1.4}
+ if(e.life<=0){kills++;burst(e.x,e.y,'#ffbd56');beep(330,90,.12);e.delay=1.4}
  return false}
  return l.y>=-16})
- for(let e of foes)if(e.life<=0&&e.delay<=.42){e.life=5+level;e.delay=.12}
+ for(let e of foes)if(!e.boss&&e.life<=0&&e.delay<=.42){e.life=e.max;e.delay=.12}
  shots=shots.filter(b=>{
  b.x+=dt*b.vx;b.y+=dt*b.vy
  if(Math.hypot(b.x-x,b.y-y)<(guard>0?39:11)){
@@ -497,7 +592,10 @@ function step(dt){
  return b.x>-10&&b.x<w+10&&b.y>0&&b.y<h+10})
  particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;return (p.t-=dt)>0})
  if(crash>=3+lv[4])finishRun(false)
- else if(clock<=0)clearWave()
+ else if(level%5===0){
+ if(foes.some(e=>e.boss&&e.life<=0))clearWave()
+ else if(clock<=0)finishRun(false)
+ }else if(clock<=0||kills-stageBase>=goal(level))clearWave()
 }
 function dot(a,b,r,col){g.fillStyle=col;g.beginPath();g.arc(a,b,r,0,7);g.fill()}
 function ship(a,b,bad){
@@ -510,7 +608,8 @@ function ship(a,b,bad){
 function draw(){
  let bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#301448');bg.addColorStop(.55,'#08152e');bg.addColorStop(1,'#072b42');g.fillStyle=bg;g.fillRect(0,0,w,h)
  for(let i=1;i<135;i++)dot(i*121.19%w,(i*71+elapsed*(25+i%5*18))%h,.4+i%3*.5,'#d8eeff77')
- for(let e of foes)if(e.life>0){ship(e.x,e.y,true);g.fillStyle='#fe7e9d';g.fillRect(e.x-15,e.y-23,30*e.life/(5+level),3)}
+ for(let e of foes)if(e.life>0){if(e.boss){bossArt(g,e.x,e.y,level/5);g.fillStyle='#ffbd35';g.fillRect(e.x-40,e.y-39,80*e.life/e.max,5)}
+ else{ship(e.x,e.y,true);g.fillStyle='#fe7e9d';g.fillRect(e.x-15,e.y-23,30*e.life/(e.max||5+level),3)}}
  for(let p of remote){jet(g,p.x,p.y,p.id);if(p.guard)dot(p.x,p.y,34,'#99ffff55');g.fillStyle='white';g.textAlign='center';g.fillText('P'+p.id,p.x,p.y-27)}
  for(let l of lasers)if(l.comet)comet(g,l.x,l.y,l.angle);else if(lab.active[1])renderDesign(g,l.x,l.y,lab.active[1]);else projectile(g,l.x,l.y,l.n,l.angle)
  for(let p of particles)dot(p.x,p.y,p.t*8,p.color)
@@ -518,13 +617,17 @@ function draw(){
  if(inv<=0||Math.floor(elapsed*14)%2)(lab.active[0]?renderDesign(g,x,y,lab.active[0]):plane(g,x,y))
  dot(x,y,4,'white')
  for(let b of shots){dot(b.x,b.y,10,'#ff362950');dot(b.x,b.y,6,'#ff4928');dot(b.x,b.y,3,'#fff69e')}
- $('#left').textContent=Math.ceil(Math.max(0,clock))+' s';$('#time').textContent=level+' / 3'
+ $('#left').textContent=Math.ceil(Math.max(0,clock))+' s';$('#time').textContent=level+' / 100'
  $('#money').textContent='◎ '+bank+'　+'+earned;$('#hint').textContent=team?.max?'全隊裝甲 '+team.hp+' / '+team.max:'裝甲 '+Math.max(0,3+lv[4]-crash)+' / '+(3+lv[4])
- $('i').style.width=Math.max(0,clock*5)+'%'
+ $('i').style.width=Math.max(0,100*clock/duration(level))+'%'
+ $('#pattern').textContent=modes[mode]+' ↻'
+ $('#pattern').style.display=state==='run'?'block':'none'
+ $('#msg').style.top='18%'
+ $('#msg').textContent=team?.toast>performance.now()?team.last:state==='run'?(level%5?'擊落 '+(kills-stageBase)+' / '+goal(level):bossNames[level/5-1]+' · '+(foes.find(e=>e.boss)?.life||0)+' HP'):''
  $('#shield').disabled=guard>0||!charges;$('#shield').textContent=guard>0?guard.toFixed(1)+' s':'護盾 ×'+charges
 }
 function frame(t){let dt=Math.min(.033,(t-stamp)/1000);stamp=t;if(state==='run')step(dt);draw();if(trial)rangeFrame(dt);requestAnimationFrame(frame)}
 reset();state='intro'
-menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>子彈直線向上連射，移動戰機對準敵人！</em><br>每關生存 20 秒，依序獲得 20、40、60 金幣。','出擊',start)
+menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>右下鍵或 F 切換直射、散射、擺射。</em><br>100 關挑戰，每 5 關迎戰 BOSS。','出擊',start)
 requestAnimationFrame(frame)
 </script></html>
