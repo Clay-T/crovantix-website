@@ -18,12 +18,12 @@ let w,h,x,clock,state,stamp=0,drag,keys={},crash
 
 function resize(){let d=Math.min(2,devicePixelRatio);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)}
 resize();window.onresize=resize
-let stars={}
+let stars={},assist={}
 let lab={made:[],bought:[],tools:[false,false],active:[null,null]}
 let skin=0,owned=[0],trim=[0,0,0,0,0],wings=true
 let member=false,passDay='',daily='',receipts=[],bank=0,lv=[0,0,0,0,0,0],earned=0,air=0,cool=0,saved=true
-try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){stars=data.stars||{};lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
-function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab,stars}));saved=true}catch{saved=false}}
+try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){stars=data.stars||{};assist=data.assist||{};lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
+function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab,stars,assist}));saved=true}catch{saved=false}}
 function gain(n){earned+=n;bank+=n;save()}
 function buy(i){
  let cost=25*(lv[i]+1)
@@ -322,12 +322,23 @@ async function market(code=null,op='list',args={}){
 
 let team=null,remote=[],sendGuard=false
 function localFeatures(){return typeof location!=='undefined'&&!['crovantix.com','www.crovantix.com'].includes(location.hostname)&&!!location.host&&location.protocol!=='file:'}
+function unlocked(){
+ let n=1;while(n<100&&stars[n]!==undefined)n++
+ return n
+}
 function lobby(){
  let box=$('#shop')
+ if(unlocked()<21){
+ box.textContent='請先獨自通過第 20 關，才能建立或加入隊伍。目前已通過 '+(unlocked()-1)+' / 20 關。'
+ action(box,'前往關卡路線',route);action(box,'返回',shop);return
+ }
  if(!localFeatures()){box.textContent='組隊需開啟多人伺服器版。';action(box,'返回',shop);return}
- box.innerHTML='合作闖關 · 2～3 人<br>共用裝甲、標準武器，每人兩次護盾。'
+ box.innerHTML='第 21～50 關最多 2 人，51～100 關最多 3 人（含隊長）<br>從隊長選的關卡開始，只有隊長解鎖下一關。全隊依個人未領星數獲得金幣。'
  let input=document.createElement('input');input.placeholder='輸入 6 位房號';input.maxLength=6;input.style.cssText='padding:12px;font-size:16px;user-select:auto'
- action(box,'建立房間',()=>connectRoom('create',''));box.append(input)
+ let select=document.createElement('select');select.id='leaderStage';select.style.cssText='padding:10px;font-size:16px;width:100%;margin-top:10px'
+ for(let n=unlocked();n>=21;n--)select.add(new Option('隊長選關 · 第 '+n+' 關 · '+(n>=51?3:2)+' 人'+(n%5?'':' · '+bossNames[n/5-1])+(n===unlocked()?'（目前進度）':''),n))
+ box.append(select)
+ action(box,'建立房間',()=>connectRoom('create','',Number(select.value)));box.append(input)
  action(box,'加入房間',()=>connectRoom('join',input.value.trim().toUpperCase()));action(box,'返回',shop)
 }
 function exitRoom(message){
@@ -335,9 +346,9 @@ function exitRoom(message){
  team=null;remote=[];state='end';$('#pause').textContent='Ⅱ';$('#pause').style.width=''
  menu('CO-OP','合作闖關',message,'單人出擊',start)
 }
-function connectRoom(op,code){
- if(team)return
- state='lobby';team={code,op,paid:0};sendGuard=false
+function connectRoom(op,code,stage=unlocked()){
+ if(team||unlocked()<21)return
+ state='lobby';team={code,op,stage};sendGuard=false
  menu('CO-OP','正在連線','請稍候','離開房間',()=>exitRoom('已離開房間'))
  $('#shop').innerHTML=''
  syncRoom(team)
@@ -345,7 +356,7 @@ function connectRoom(op,code){
 async function syncRoom(session){
  if(team!==session)return
  let op=session.op||'poll';session.op=null
- let data={pattern:mode,code:session.code,key:session.key,op,shield:sendGuard}
+ let data={stage:session.stage,limit:unlocked(),pattern:mode,code:session.code,key:session.key,op,shield:sendGuard}
  if(state==='run'){data.x=x/w;data.y=y/h}
  sendGuard=false
  try{
@@ -354,10 +365,11 @@ async function syncRoom(session){
  let d=await res.json()
  if(team!==session)return
  if(d.error){exitRoom(d.error);return}
+ if(d.mode==='closed'){exitRoom('隊長已離開，已完成關卡的獎勵保留。');return}
  session.key=d.key;session.code=d.code
  if(d.mode==='wait'){
  $('h1').textContent=d.code
- $('p').textContent='分享上方房號 · 隊員 '+d.players.length+' / 3 · '+(d.host?'至少兩人可開始':'等待房主開始')
+ $('p').textContent='分享上方房號 · 隊長第 '+d.level+' 關 · 隊員 '+d.players.length+' / '+d.capacity+' · '+(d.host?'至少兩人可開始':'等待房主開始')
  let box=$('#shop');box.innerHTML=''
  if(d.host)action(box,'全隊出擊',()=>session.op='start',d.players.length<2)
  }else{
@@ -366,7 +378,7 @@ async function syncRoom(session){
  const scale=b=>({...b,x:b.x*w,y:b.y*h})
  remote=d.players.filter(p=>p.id!==d.id).map(scale)
  foes=d.foes.map(scale);lasers=d.lasers.map(scale);shots=d.shots.map(scale)
- for(let row of d.results||[])if(row[0]>(session.completed||0)){recordStage(...row);session.completed=row[0];session.toast=performance.now()+3500;session.last='第 '+row[0]+' 關 · '+rate(...row)+' 星 · 本局共 +'+bonus+' 金幣'}
+ for(let row of d.results||[])if(row[0]>(session.completed||0)){recordStage(...row,!d.host);session.completed=row[0];session.toast=performance.now()+3500;session.last='第 '+row[0]+' 關 · '+rate(...row)+' 星 · 本局共 +'+bonus+' 金幣'}
  stageBase=d.base||0
  level=d.level;clock=d.clock;elapsed=d.elapsed;guard=me.guard;charges=me.charges;inv=me.inv
  session.hp=d.hp;session.max=d.maxhp;kills=d.kills
@@ -450,17 +462,19 @@ function rate(n,k,time){
  const required=n%5?goal(n):3
  return Math.min(3,Math.floor(3*k/required))+(time<=duration(n)*.65?2:time<=duration(n)*.85?1:0)
 }
-function recordStage(n,k,time){
- const score=rate(n,k,time),prev=stars[n],extra=Math.max(0,score-(prev??0))
+function recordStage(n,k,time,guest=false){
+ const score=rate(n,k,time),prev=stars[n],past=assist[n],extra=Math.max(0,score-Math.max(prev??0,past??0))
  let coins=extra*(10+2*lv[2])*(n%5?1:2)
- stars[n]=Math.max(prev??0,score)
+ if(guest)assist[n]=Math.max(past??0,score)
+ else stars[n]=Math.max(prev??0,score)
  bank+=coins;save()
  if(!saved){
    bank-=coins;coins=0
+   if(past===undefined)delete assist[n];else assist[n]=past
    if(prev===undefined)delete stars[n];else stars[n]=prev
  }
  earned+=coins;bonus+=coins
- stageInfo='★'.repeat(score)+'☆'.repeat(5-score)+'　'+score+'/5<br>第 '+n+' 關 · 擊落 '+k+' 架 · '+time.toFixed(1)+' 秒<br>'+(saved?'最高 '+stars[n]+' 星 · '+(extra?'新增 '+extra+' 星，獲得 '+coins+' 金幣':'沒有新增星星，獎勵 0 金幣'):'存檔失敗，未發放獎勵')
+ stageInfo='★'.repeat(score)+'☆'.repeat(5-score)+'　'+score+'/5<br>第 '+n+' 關 · 擊落 '+k+' 架 · '+time.toFixed(1)+' 秒<br>'+(saved?(guest?'助戰，個人關卡不變 · ':'最高 '+stars[n]+' 星 · ')+(extra?'新增 '+extra+' 星，獲得 '+coins+' 金幣':'沒有新增星星，獎勵 0 金幣'):'存檔失敗，未發放獎勵')
  return coins
 }
 const bossNames=['赤蠍','冰翼','蒼雷','星環','焰獅','重錘','幻蝶','黑曜','月蝕','風暴','鐵壁','夜鷹','深淵','天秤','龍牙','巨鯨','鳳凰','星核','日冕','終焉']
