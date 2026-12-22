@@ -11,7 +11,7 @@ section{touch-action:pan-y}#shield{width:82px}#msg{top:43%;pointer-events:none}#
 #shop .sector button{white-space:pre-line;padding:12px 0;font-size:13px;border:1px solid #4fbfc1;color:#baffdc}#shop .sector button:disabled{opacity:.62;border-color:#536080}#shop .sector .bossNode{background:#552449;color:#ffd483}
 #paths{margin:10px 0 14px;color:#e0edff;font-size:14px;font-weight:700}#paths div{display:flex;gap:7px;margin-top:7px}#paths button{background:#162945;color:#bfdaef;border:1px solid #34516e;border-radius:13px;padding:8px 0;font-size:15px}#paths button[aria-pressed=true]{background:#203b3c;border-color:#bbff57;color:#caff70}#paths svg{width:50px;height:30px;display:block;margin:0 auto 3px}
 </style>
-<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><div id="paths" role="group" aria-label="射擊軌跡">改裝站 · 射擊軌跡 · 每次更換 10 金幣<div><button id="path0" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28V2 M18 28V2 M32 28V2"/></svg>直射</button><button id="path1" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28L6 4 M25 28V2 M25 28L44 4"/></svg>散射</button><button id="path2" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><circle cx="25" cy="16" r="13" stroke-dasharray="2 6.17"/><circle cx="25" cy="16" r="4" fill="currentColor"/></svg>旋轉環射</button></div></div><button id=go></button><div id=shop></div></article></section></main><dialog id="payment"><strong>更換射擊軌跡</strong><p id="pathCost"></p><div id="choices"></div><button id="payPath"></button><button id="noPath" style="background:#324562;color:white">取消</button></dialog><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
+<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><div id="paths" role="group" aria-label="射擊軌跡">改裝站 · 射擊軌跡 · 每次更換 10 金幣<div><button id="path0" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28V2 M18 28V2 M32 28V2"/></svg>直射</button><button id="path1" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28L6 4 M25 28V2 M25 28L44 4"/></svg>散射</button><button id="path2" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><circle cx="25" cy="16" r="13" stroke-dasharray="2 6.17"/><circle cx="25" cy="16" r="4" fill="currentColor"/></svg>螺旋前射</button></div></div><button id=go></button><div id=shop></div></article></section></main><dialog id="payment"><strong>更換射擊軌跡</strong><p id="pathCost"></p><div id="choices"></div><button id="payPath"></button><button id="noPath" style="background:#324562;color:white">取消</button></dialog><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),finish=1200
 let charges,guard,shot,nextFire,elapsed,shake,near,sound,dead,phase
@@ -143,6 +143,11 @@ function openTrial(i){
  box.showModal()
 }
 const volleySize=(n,special)=> (mode===2?8+2*n:n+1+(mode===1?2:0))+Number(special)
+// Fixed launch axis. The centre advances faster than the maximum orbital speed.
+function orbit(age,phase,unit){
+ const theta=phase+age*5*Math.PI,r=unit*Math.min(.05,age*.42)
+ return [r*Math.sin(theta),-unit*age-r*Math.cos(theta)]
+}
 const ringAngle=(j,count,round)=>j*2*Math.PI/count+round*Math.PI/18
 function rangeFrame(dt){
  let ctx=$('#demo').getContext('2d')
@@ -157,15 +162,18 @@ function rangeFrame(dt){
  let special=trial.pass?side:member;ctx.fillText(trial.pass?(side?'極光月卡':'一般裝備'):(side?'升級後':'目前')+' Lv.'+(trial.rank+side),mid,21)
  ctx.fillStyle=hues[n];ctx.font='12px system-ui'
  ctx.fillText(models[skin]+' · '+ammo[n],mid,42)
- plane(ctx,mid,mode===2?147:215,skin,trim[skin],trial.pass?!!side:member&&wings)
+ plane(ctx,mid,215,skin,trim[skin],trial.pass?!!side:member&&wings)
  let count=volleySize(n,special)
  if(mode===1)delay*=1.35
  for(let j=0;j<count;j++){
  let off=j-(count-1)/2
- for(let age=trial.t%delay;age<(mode===2?.40:.49)&&age<=trial.t;age+=delay){
+ for(let age=trial.t%delay;age<(mode===2?.56:.49)&&age<=trial.t;age+=delay){
  let angle=mode===1?off*.17:mode===2?ringAngle(j,count,Math.round((trial.t-age)/delay)):0
  let bx=mid+off*(mode===1?4:9)+age*220*Math.sin(angle),by=199-age*285*Math.cos(angle)
- if(mode===2){let r=14+age*150;bx=mid+r*Math.sin(angle);by=147-r*Math.cos(angle)}
+ if(mode===2){
+ let [dx,dy]=orbit(age,angle,238),[nx,ny]=orbit(age+.003,angle,238)
+ bx=mid+dx;by=199+dy;angle=Math.atan2(nx-dx,dy-ny)
+ }
  if(special&&j===count-1)comet(ctx,bx,by,angle)
  else projectile(ctx,bx,by,n,angle)
  }
@@ -464,7 +472,7 @@ function reward(d=new Date()){
  daily=date;gain(30);return true
 }
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
-const modes=['直射','散射','旋轉環射'],finalLevel=100
+const modes=['直射','散射','螺旋前射'],finalLevel=100
 let stageBase=0,stageInfo='',shotIndex=0
 const pathPrice=10
 let pendingPath=null
@@ -631,12 +639,20 @@ function step(dt){
  let n=lv[5],count=volleySize(n,member)
  for(let j=0;j<count;j++){
  let offset=j-(count-1)/2,angle=mode===1?offset*.17:mode===2?ringAngle(j,count,shotIndex):0
- lasers.push({x:mode===2?x:x+offset*(mode===1?5:11),y:mode===2?y:y-12,n,angle,ring:mode===2,comet:member&&j===count-1})
+ lasers.push({x:mode===2?x:x+offset*(mode===1?5:11),y:y-12,n,angle,ring:mode===2,phase:angle,age:0,ox:x,oy:y-12,comet:member&&j===count-1})
  }
  shotIndex++;gun=interval(lv[1])*(mode===1?1.35:1)
  }
  lasers=lasers.filter(l=>{
- const angle=l.angle||0,dist=h*(l.ring?.78:1.65)*dt,dx=dist*Math.sin(angle),dy=-dist*Math.cos(angle)
+ const angle=l.angle||0,speed=h*1.65
+ let dx=speed*dt*Math.sin(angle),dy=-speed*dt*Math.cos(angle)
+ if(l.ring){
+   l.age+=dt
+   const [rx,ry]=orbit(l.age,l.phase,h)
+   dx=l.ox+rx-l.x;dy=l.oy+ry-l.y
+   l.angle=Math.atan2(dx,-dy)
+ }
+ const dist=Math.hypot(dx,dy)
  const e=foes.find(f=>{
  if(f.life<=0)return false
  let u=clamp(((f.x-l.x)*dx+(f.y-l.y)*dy)/(dist*dist||1),0,1)
@@ -647,7 +663,7 @@ function step(dt){
  e.life--
  if(e.life<=0){kills++;burst(e.x,e.y,'#ffbd56');beep(330,90,.12);e.delay=1.4}
  return false}
- return l.y>=-16&&l.y<h+16&&l.x>=-16&&l.x<w+16})
+ return l.y>=-16&&l.y<h+16&&(l.ring||l.x>=-16&&l.x<w+16)})
  for(let e of foes)if(!e.boss&&e.life<=0&&e.delay<=.42){e.life=e.max;e.delay=.12}
  shots=shots.filter(b=>{
  b.x+=dt*b.vx;b.y+=dt*b.vy
@@ -691,6 +707,6 @@ function draw(){
 }
 function frame(t){let dt=Math.min(.033,(t-stamp)/1000);stamp=t;if(state==='run')step(dt);draw();if(trial)rangeFrame(dt);requestAnimationFrame(frame)}
 reset();state='intro'
-menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>僅可在改裝站更換軌跡，出擊後鎖定。</em><br>100 關挑戰，每 5 關迎戰 BOSS。','出擊',start)
+menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>螺旋前射會繞圈向前飛。出擊後軌跡鎖定。</em><br>100 關挑戰，每 5 關迎戰 BOSS。','出擊',start)
 requestAnimationFrame(frame)
 </script></html>
