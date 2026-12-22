@@ -6,12 +6,12 @@
 #shield{left:5%;background:#60ecff;color:#062744}#shield:disabled{background:#25435d;color:#9ab9cf}#shield.alert{box-shadow:0 0 25px #64ffff;outline:3px solid white}footer{flex-direction:column;font-size:12px}footer b{font-size:18px}article{margin-top:1vh}#msg{top:20%;font-size:18px}
 footer{bottom:auto;top:15%;align-items:end;pointer-events:none}#velocity{display:none}article{margin:0}section{padding:4%}
 section{touch-action:pan-y}#shield{width:82px}#msg{top:43%;pointer-events:none}#money{top:14%}footer{top:14%}h1{font-size:36px}p{margin:8px 0}dialog{width:min(94vw,420px);max-height:95dvh;padding:16px;background:#101c38;color:white;border:1px solid #456289;border-radius:22px;text-align:center;touch-action:pan-y}dialog::backdrop{background:#020916e8}dialog canvas{height:auto;display:block;margin:12px 0;border-radius:14px;touch-action:pan-y}dialog button{margin-top:10px;padding:12px}#cancelTrial,dialog button:disabled{background:#253557;color:#d7edff}#shop button.try{color:#beff52;border:1px solid #719f42}
-#pattern{position:absolute;right:5%;bottom:max(2%,env(safe-area-inset-bottom));width:90px;height:70px;background:#edff8d;border-radius:22px;padding:0;font-size:16px}
+
 .sector{display:flex;gap:4px;margin:14px 0;background:linear-gradient(transparent 53%,#52accc 54% 57%,transparent 58%)}.sector:nth-child(odd){flex-direction:row-reverse}
 #shop .sector button{white-space:pre-line;padding:12px 0;font-size:13px;border:1px solid #4fbfc1;color:#baffdc}#shop .sector button:disabled{opacity:.62;border-color:#536080}#shop .sector .bossNode{background:#552449;color:#ffd483}
-#paths{margin:10px 0 14px;color:#e0edff;font-size:14px;font-weight:700}#paths div{display:flex;gap:7px;margin-top:7px}#paths button{background:#162945;color:#bfdaef;border:1px solid #34516e;border-radius:13px;padding:8px 0;font-size:15px}#paths button[aria-pressed=true]{background:#203b3c;border-color:#bbff57;color:#caff70}#paths svg{width:50px;height:30px;display:block;margin:0 auto 3px}#pattern{width:105px;white-space:pre-line;font-size:16px;line-height:1.45}
+#paths{margin:10px 0 14px;color:#e0edff;font-size:14px;font-weight:700}#paths div{display:flex;gap:7px;margin-top:7px}#paths button{background:#162945;color:#bfdaef;border:1px solid #34516e;border-radius:13px;padding:8px 0;font-size:15px}#paths button[aria-pressed=true]{background:#203b3c;border-color:#bbff57;color:#caff70}#paths svg{width:50px;height:30px;display:block;margin:0 auto 3px}
 </style>
-<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=pattern>直射</button><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><div id="paths" role="group" aria-label="射擊軌跡">射擊軌跡 · 每次更換 10 金幣<div><button id="path0" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28V2 M18 28V2 M32 28V2"/></svg>直射</button><button id="path1" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28L6 4 M25 28V2 M25 28L44 4"/></svg>散射</button><button id="path2" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28C60 17 -10 14 25 2"/></svg>擺射</button></div></div><button id=go></button><div id=shop></div></article></section></main><dialog id="payment"><strong>更換射擊軌跡</strong><p id="pathCost"></p><div id="choices"></div><button id="payPath"></button><button id="noPath" style="background:#324562;color:white">取消</button></dialog><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
+<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><div id="paths" role="group" aria-label="射擊軌跡">改裝站 · 射擊軌跡 · 每次更換 10 金幣<div><button id="path0" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28V2 M18 28V2 M32 28V2"/></svg>直射</button><button id="path1" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28L6 4 M25 28V2 M25 28L44 4"/></svg>散射</button><button id="path2" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><circle cx="25" cy="16" r="13" stroke-dasharray="2 6.17"/><circle cx="25" cy="16" r="4" fill="currentColor"/></svg>旋轉環射</button></div></div><button id=go></button><div id=shop></div></article></section></main><dialog id="payment"><strong>更換射擊軌跡</strong><p id="pathCost"></p><div id="choices"></div><button id="payPath"></button><button id="noPath" style="background:#324562;color:white">取消</button></dialog><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),finish=1200
 let charges,guard,shot,nextFire,elapsed,shake,near,sound,dead,phase
@@ -92,6 +92,7 @@ function purchaseLook(id,upgrade=false){
  if(!saved){lab.active[0]=oldLook;bank+=cost;skin=previous;if(upgrade)trim[id]--;if(!has)owned.pop()}
 }
 function garage(id=skin,showNext=false){
+ $('#paths').hidden=true
  let box=$('#shop'),has=owned.includes(id),tier=trim[id],cost=40*(tier+1)
  box.innerHTML='戰機外觀　◎ '+bank+'<br>只改變造型，不影響武器或戰力'
  let panel=document.createElement('canvas');panel.width=600;panel.height=250
@@ -141,6 +142,8 @@ function openTrial(i){
  box.oncancel=()=>{trial=null}
  box.showModal()
 }
+const volleySize=(n,special)=> (mode===2?8+2*n:n+1+(mode===1?2:0))+Number(special)
+const ringAngle=(j,count,round)=>j*2*Math.PI/count+round*Math.PI/18
 function rangeFrame(dt){
  let ctx=$('#demo').getContext('2d')
  trial.t+=dt
@@ -154,14 +157,15 @@ function rangeFrame(dt){
  let special=trial.pass?side:member;ctx.fillText(trial.pass?(side?'極光月卡':'一般裝備'):(side?'升級後':'目前')+' Lv.'+(trial.rank+side),mid,21)
  ctx.fillStyle=hues[n];ctx.font='12px system-ui'
  ctx.fillText(models[skin]+' · '+ammo[n],mid,42)
- plane(ctx,mid,215,skin,trim[skin],trial.pass?!!side:member&&wings)
- let count=n+1+Number(special)+(mode===1?2:0)
+ plane(ctx,mid,mode===2?147:215,skin,trim[skin],trial.pass?!!side:member&&wings)
+ let count=volleySize(n,special)
  if(mode===1)delay*=1.35
  for(let j=0;j<count;j++){
  let off=j-(count-1)/2
- for(let age=trial.t%delay;age<.49&&age<=trial.t;age+=delay){
- let angle=mode===1?off*.17:mode===2?.38*Math.sin(Math.round((trial.t-age)/delay)*.65):0
+ for(let age=trial.t%delay;age<(mode===2?.40:.49)&&age<=trial.t;age+=delay){
+ let angle=mode===1?off*.17:mode===2?ringAngle(j,count,Math.round((trial.t-age)/delay)):0
  let bx=mid+off*(mode===1?4:9)+age*220*Math.sin(angle),by=199-age*285*Math.cos(angle)
+ if(mode===2){let r=14+age*150;bx=mid+r*Math.sin(angle);by=147-r*Math.cos(angle)}
  if(special&&j===count-1)comet(ctx,bx,by,angle)
  else projectile(ctx,bx,by,n,angle)
  }
@@ -256,6 +260,7 @@ function swatch(parent,code){
  parent.append(panel)
 }
 function studio(code='00001'){
+ $('#paths').hidden=true
  let box=$('#shop'),kind=+code[0],mat=+code[2]
  box.innerHTML='造型工坊　◎ '+bank
  function row(labels,index){
@@ -279,6 +284,7 @@ function studio(code='00001'){
  action(box,'我的作品與收藏',locker);action(box,'返回改裝站',shop)
 }
 function locker(){
+ $('#paths').hidden=true
  let box=$('#shop');box.innerHTML='我的作品與收藏 · 僅改變外觀'
  action(box,'造型工坊',()=>studio());action(box,localFeatures()?'玩家市集':'玩家市集 · 限伺服器測試版',()=>market());action(box,'返回改裝站',shop)
  for(let code of [...new Set([...lab.made,...lab.bought])].reverse()){
@@ -290,6 +296,7 @@ function locker(){
 }
 let pending=false
 async function market(code=null,op='list',args={}){
+ $('#paths').hidden=true
  if(pending)return
  let box=$('#shop')
  box.innerHTML='玩家市集 · 連線中'
@@ -330,6 +337,7 @@ function unlocked(){
  return n
 }
 function lobby(){
+ $('#paths').hidden=true
  let box=$('#shop')
  if(unlocked()<21){
  box.textContent='請先獨自通過第 20 關，才能建立或加入隊伍。目前已通過 '+(unlocked()-1)+' / 20 關。'
@@ -392,6 +400,7 @@ async function syncRoom(session){
 }
 
 function shop(){
+ $('#paths').hidden=!!team||!['intro','end'].includes(state)
  let box=$('#shop');box.innerHTML='改裝站　◎ '+bank+(saved?'':'（僅本次有效）')
  action(box,'關卡路線 · 100 關',route).className='try'
  action(box,localFeatures()?'組隊闖關 · 2～3 人':'組隊闖關 · 限伺服器測試版',lobby).className='try'
@@ -435,8 +444,8 @@ function shield(){
  charges--;guard=1.2+.2*lv[0];beep(420,1400,.25)
 }
 $('#shield').onpointerdown=e=>{e.preventDefault();shield()}
-function menu(tag,title,body,label,fn){if(pendingPath!==null)closePath();$('section').scrollTop=0;$('section').style.display='grid';$('#tag').textContent=tag;$('h1').textContent=title;$('p').innerHTML=body;$('#go').textContent=label;$('#go').onclick=fn;$('#shop').innerHTML='';if(state!=='pause'&&state!=='lobby')shop()}
-function play(){state='run';$('section').style.display='none';drag=null;keys={}}
+function menu(tag,title,body,label,fn){$('#paths').hidden=true;if(pendingPath!==null)closePath();$('section').scrollTop=0;$('section').style.display='grid';$('#tag').textContent=tag;$('h1').textContent=title;$('p').innerHTML=body;$('#go').textContent=label;$('#go').onclick=fn;$('#shop').innerHTML='';if(state!=='pause'&&state!=='lobby')shop()}
+function play(){if(pendingPath!==null)closePath();$('#paths').hidden=true;state='run';$('section').style.display='none';drag=null;keys={}}
 function beep(a,b,t){
  if(!sound)return
  let o=sound.createOscillator(),v=sound.createGain(),now=sound.currentTime
@@ -445,7 +454,8 @@ function beep(a,b,t){
  o.connect(v);v.connect(sound.destination);o.start();o.stop(now+t)
 }
 function start(){if(team)return;reward();monthlyBonus();try{sound??=new AudioContext();sound.resume()}catch{}reset();play();beep(180,800,.3)}
-function pause(){if(state!=='run')return;if(team){if(!document.hidden&&confirm('確定退出合作闖關？'))exitRoom('已離開隊伍');return}state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續戰鬥',play);action($('#shop'),'離開本關，查看路線',route)}
+function returnToShop(){state='end';menu('SKY RAID','改裝站','選擇射擊軌跡後，從路線圖重挑已解鎖的關卡。','出擊',start)}
+function pause(){if(state!=='run')return;if(team){if(!document.hidden&&confirm('確定退出合作闖關？'))exitRoom('已離開隊伍');return}state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續戰鬥',play);action($('#shop'),'離開本關，查看路線',route);action($('#shop'),'離開本關，返回改裝站',returnToShop)}
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 let y,foes,shots,lasers,level,inv,gun,kills,bonus,particles
 function reward(d=new Date()){
@@ -454,14 +464,16 @@ function reward(d=new Date()){
  daily=date;gain(30);return true
 }
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
-const modes=['直射','散射','擺射'],finalLevel=100
+const modes=['直射','散射','旋轉環射'],finalLevel=100
 let stageBase=0,stageInfo='',shotIndex=0
 const pathPrice=10
 let pendingPath=null
 function closePath(){
  pendingPath=null;$('#payment').close()
 }
+function canChangePath(){return !team&&(state==='intro'||state==='end')&&!$('#paths').hidden}
 function askPath(n){
+ if(!canChangePath())return
  if(n===mode||!modes[n])return
  pendingPath=n;keys={};drag=null
  let dialog=$('#payment'),box=$('#choices')
@@ -472,12 +484,13 @@ function askPath(n){
  b.style.cssText='width:47%;margin:1%;padding:10px;background:'+(i===n?'#60ecff':'#95a6bd')
  }
  })
- $('#pathCost').textContent=modes[mode]+' → '+modes[n]+' · 持有 '+bank+' 金幣。每次更換需 10 金幣，切回也收費。'+(team?'組隊戰鬥持續中。':'')
+ $('#pathCost').textContent=modes[mode]+' → '+modes[n]+' · 持有 '+bank+' 金幣。每次更換需 10 金幣，切回也收費。'
  $('#payPath').disabled=bank<pathPrice
  $('#payPath').textContent=bank<pathPrice?'還缺 '+(pathPrice-bank)+' 金幣':'確認支付 10 金幣 · '+modes[n]
  if(!dialog.open)dialog.showModal()
 }
 function payPath(){
+ if(!canChangePath())return
  let n=pendingPath
  if(n===null||n===mode||bank<pathPrice)return
  let old=mode;mode=n;bank-=pathPrice;save()
@@ -488,14 +501,12 @@ $('#payPath').onclick=payPath
 $('#noPath').onclick=closePath
 $('#payment').oncancel=()=>{pendingPath=null}
 function selectPath(n){
+ if(state==='run'||team)return
  mode=n
  modes.forEach((_,i)=>$('#path'+i).setAttribute?.('aria-pressed',String(i===mode)))
- $('#pattern').textContent='切換 ◎10\n'+modes[mode]+' ↻'
 }
 modes.forEach((_,i)=>$('#path'+i).onclick=()=>askPath(i))
 selectPath(mode)
-function switchMode(){if(pendingPath===null)askPath((mode+1)%3)}
-$('#pattern').onclick=switchMode
 const duration=n=>n%5?20:40,goal=n=>5+Math.floor(n/10)
 function rate(n,k,time){
  const required=n%5?goal(n):3
@@ -551,6 +562,7 @@ function route(page=Math.floor((Math.min(100,1+Math.max(0,...Object.keys(stars).
 
  state='end'
  menu('SKY RAID　/　'+Object.values(stars).reduce((a,b)=>a+b,0)+' ★','關卡路線','普通關撐過 20 秒或達標提前通關。<br>每 5 關須在 40 秒內擊落 BOSS。<br>擊落數最多 3 星，剩餘時間達 15%／35% 再加 1／2 星。<br>只獎勵新增的星星，每星 '+(10+2*lv[2])+' 金幣，BOSS 雙倍。','返回改裝站',()=>menu('SKY RAID','星際突圍','選擇關卡或從第 1 關出擊。','出擊',start))
+ $('#paths').hidden=true
  let box=$('#shop');box.innerHTML=''
  let nav=document.createElement('div');nav.style.cssText='display:flex;gap:8px';box.append(nav)
  action(nav,'‹ 上區',()=>route(page-1),page===0)
@@ -590,14 +602,14 @@ function clearWave(){
  if(level===finalLevel){finishRun(true);return}
  state='pause'
  menu('STAGE '+level+'　CLEAR','過關 +'+coins+' 金幣',stageInfo+'<br>下一關補回 1 點裝甲。','進入第 '+(level+1)+' 關',()=>{stageInfo="";level++;crash=Math.max(0,crash-1);wave();play()})
- action($('#shop'),'查看路線／重玩舊關',route)
+ action($('#shop'),'查看路線／重玩舊關',route);action($('#shop'),'返回改裝站',returnToShop)
  action($('#shop'),'重挑本關',()=>{let n=level;reset();level=n;wave();play()})
 }
-function move(dx,dy){x=clamp(x+dx,16,w-16);y=clamp(y+dy,h*.19,h-26);if((x<106||x>w-114)&&y>h-110)y=h-110}
+function move(dx,dy){x=clamp(x+dx,16,w-16);y=clamp(y+dy,h*.19,h-26);if(x<106&&y>h-110)y=h-110}
 c.onpointerdown=e=>{if(state==='run'&&!drag){c.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}}
 c.onpointermove=e=>{if(drag&&drag.id===e.pointerId){move(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY}}
 c.onpointerup=c.onpointercancel=e=>{if(drag?.id===e.pointerId)drag=null}
-window.onkeydown=e=>{if(pendingPath!==null)return;keys[e.key]=true;if(e.code==='KeyF'&&!e.repeat&&state==='run')switchMode();if(e.code==='KeyS')shield();if(e.key==='Escape')pause()}
+window.onkeydown=e=>{if(pendingPath!==null)return;keys[e.key]=true;if(e.code==='KeyS')shield();if(e.key==='Escape')pause()}
 window.onkeyup=e=>keys[e.key]=false
 function burst(a,b,color){for(let i=0;i<12;i++)particles.push({x:a,y:b,vx:Math.cos(i*2.4)*94,vy:Math.sin(i*2.4)*94,t:.32,color})}
 function step(dt){
@@ -616,15 +628,15 @@ function step(dt){
  }
  }
  if(gun<=0){
- let n=lv[5],normal=n+1+Number(member),count=mode===1?normal+2:normal
+ let n=lv[5],count=volleySize(n,member)
  for(let j=0;j<count;j++){
- let offset=j-(count-1)/2,angle=mode===1?offset*.17:mode===2?.38*Math.sin(shotIndex*.65):0
- lasers.push({x:x+offset*(mode===1?5:11),y:y-12,n,angle,comet:member&&j===count-1})
+ let offset=j-(count-1)/2,angle=mode===1?offset*.17:mode===2?ringAngle(j,count,shotIndex):0
+ lasers.push({x:mode===2?x:x+offset*(mode===1?5:11),y:mode===2?y:y-12,n,angle,ring:mode===2,comet:member&&j===count-1})
  }
  shotIndex++;gun=interval(lv[1])*(mode===1?1.35:1)
  }
  lasers=lasers.filter(l=>{
- const angle=l.angle||0,dist=h*1.65*dt,dx=dist*Math.sin(angle),dy=-dist*Math.cos(angle)
+ const angle=l.angle||0,dist=h*(l.ring?.78:1.65)*dt,dx=dist*Math.sin(angle),dy=-dist*Math.cos(angle)
  const e=foes.find(f=>{
  if(f.life<=0)return false
  let u=clamp(((f.x-l.x)*dx+(f.y-l.y)*dy)/(dist*dist||1),0,1)
@@ -635,7 +647,7 @@ function step(dt){
  e.life--
  if(e.life<=0){kills++;burst(e.x,e.y,'#ffbd56');beep(330,90,.12);e.delay=1.4}
  return false}
- return l.y>=-16})
+ return l.y>=-16&&l.y<h+16&&l.x>=-16&&l.x<w+16})
  for(let e of foes)if(!e.boss&&e.life<=0&&e.delay<=.42){e.life=e.max;e.delay=.12}
  shots=shots.filter(b=>{
  b.x+=dt*b.vx;b.y+=dt*b.vy
@@ -673,13 +685,12 @@ function draw(){
  $('#left').textContent=Math.ceil(Math.max(0,clock))+' s';$('#time').textContent=level+' / 100'
  $('#money').textContent='◎ '+bank+'　+'+earned;$('#hint').textContent=team?.max?'全隊裝甲 '+team.hp+' / '+team.max:'裝甲 '+Math.max(0,3+lv[4]-crash)+' / '+(3+lv[4])
  $('i').style.width=Math.max(0,100*clock/duration(level))+'%'
- $('#pattern').style.display=state==='run'?'block':'none'
  $('#msg').style.top='18%'
  $('#msg').textContent=team?.toast>performance.now()?team.last:state==='run'?(level%5?'擊落 '+(kills-stageBase)+' / '+goal(level):bossNames[level/5-1]+' · '+(foes.find(e=>e.boss)?.life||0)+' HP'):''
  $('#shield').disabled=guard>0||!charges;$('#shield').textContent=guard>0?guard.toFixed(1)+' s':'護盾 ×'+charges
 }
-function frame(t){let dt=Math.min(.033,(t-stamp)/1000);stamp=t;if(state==='run'&&(pendingPath===null||team))step(dt);draw();if(trial)rangeFrame(dt);requestAnimationFrame(frame)}
+function frame(t){let dt=Math.min(.033,(t-stamp)/1000);stamp=t;if(state==='run')step(dt);draw();if(trial)rangeFrame(dt);requestAnimationFrame(frame)}
 reset();state='intro'
-menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>開戰後也能按右下角「切換」或 F。</em><br>100 關挑戰，每 5 關迎戰 BOSS。','出擊',start)
+menu(reward()?'每日登入　+30 金幣':'今日 30 金幣已領取','星際突圍','手指在任意處拖曳，操控藍色戰機。<br><em>僅可在改裝站更換軌跡，出擊後鎖定。</em><br>100 關挑戰，每 5 關迎戰 BOSS。','出擊',start)
 requestAnimationFrame(frame)
 </script></html>
