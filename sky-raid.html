@@ -11,7 +11,7 @@ section{touch-action:pan-y}#shield{width:82px}#msg{top:43%;pointer-events:none}#
 #shop .sector button{white-space:pre-line;padding:12px 0;font-size:13px;border:1px solid #4fbfc1;color:#baffdc}#shop .sector button:disabled{opacity:.62;border-color:#536080}#shop .sector .bossNode{background:#552449;color:#ffd483}
 #paths{margin:10px 0 14px;color:#e0edff;font-size:14px;font-weight:700}#paths div{display:flex;gap:7px;margin-top:7px}#paths button{background:#162945;color:#bfdaef;border:1px solid #34516e;border-radius:13px;padding:8px 0;font-size:15px}#paths button[aria-pressed=true]{background:#203b3c;border-color:#bbff57;color:#caff70}#paths svg{width:50px;height:30px;display:block;margin:0 auto 3px}
 </style>
-<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><small id=tag></small><h1></h1><p></p><div id="paths" role="group" aria-label="射擊軌跡">改裝站 · 射擊軌跡 · 每次更換 10 金幣<div><button id="path0" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28V2 M18 28V2 M32 28V2"/></svg>直射</button><button id="path1" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28L6 4 M25 28V2 M25 28L44 4"/></svg>散射</button><button id="path2" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><circle cx="25" cy="16" r="13" stroke-dasharray="2 6.17"/><circle cx="25" cy="16" r="4" fill="currentColor"/></svg>螺旋前射</button></div></div><button id=go></button><div id=shop></div></article></section></main><dialog id="payment"><strong>更換射擊軌跡</strong><p id="pathCost"></p><div id="choices"></div><button id="payPath"></button><button id="noPath" style="background:#324562;color:white">取消</button></dialog><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
+<main><canvas></canvas><header><div><small>本關剩餘</small><b id=left></b></div><div><small>防衛戰</small><b id=time></b></div><button id=pause>Ⅱ</button></header><div id=bar><i></i></div><div id=msg></div><footer><span id=hint>‹　左右拖曳　›</span><b id=velocity></b></footer><div id=money></div><button id=shield>護盾</button><section><article><div id="account" style="font-size:14px;color:#acefea;margin:6px 0 10px;line-height:1.6" aria-live="polite"></div><small id=tag></small><h1></h1><p></p><div id="paths" role="group" aria-label="射擊軌跡">改裝站 · 射擊軌跡 · 每次更換 10 金幣<div><button id="path0" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28V2 M18 28V2 M32 28V2"/></svg>直射</button><button id="path1" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><path d="M25 28L6 4 M25 28V2 M25 28L44 4"/></svg>散射</button><button id="path2" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 50 32" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 5" fill="none"><circle cx="25" cy="16" r="13" stroke-dasharray="2 6.17"/><circle cx="25" cy="16" r="4" fill="currentColor"/></svg>螺旋前射</button></div></div><button id=go></button><div id=shop></div></article></section></main><dialog id="payment"><strong>更換射擊軌跡</strong><p id="pathCost"></p><div id="choices"></div><button id="payPath"></button><button id="noPath" style="background:#324562;color:white">取消</button></dialog><dialog id="range" aria-label="武器試射"><strong>免費試射</strong><canvas id="demo" width="680" height="540"></canvas><div id="balance"></div><button id="confirmTrial"></button><button id="cancelTrial">返回改裝站</button></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),finish=1200
 let charges,guard,shot,nextFire,elapsed,shake,near,sound,dead,phase
@@ -19,14 +19,50 @@ let w,h,x,clock,state,stamp=0,drag,keys={},crash
 
 function resize(){let d=Math.min(2,devicePixelRatio);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)}
 resize();window.onresize=resize
+// StoreKit uses a separate, device-local purchase ledger in the native app.
+const nativeStore=!!window.webkit?.messageHandlers?.store
+function hasAccount(){
+ try{return nativeStore||['crovantixMembershipActive','crovantixPaidMembership'].some(k=>localStorage.getItem(k)==='true')}
+ catch{return false}
+}
+let persistent=hasAccount()
+const accountBox=$('#account')
+function accountNotice(){
+ accountBox.innerHTML=persistent?(saved?(nativeStore?'本機存檔':'會員 · 自動儲存於此瀏覽器'):'儲存失敗，請檢查瀏覽器儲存空間'):
+ '訪客試玩 · 重整或離開後不保留進度<br><a style="color:#ffdc88" target="_blank" rel="noopener" href="/#membership">免費加入會員，保存關卡、金幣與裝備</a>'
+}
+function syncAccount(){
+ if(persistent===hasAccount())return
+ if(!persistent){
+  // Never replace an existing save with the guest session.
+  try{if(!localStorage.getItem('wireGarage')&&!localStorage.getItem('skyPath')){
+   persistent=true
+   save()
+   accountNotice()
+   return
+  }}catch{}
+ }
+ window.location.reload()
+}
+window.addEventListener?.('storage',syncAccount)
+window.addEventListener?.('pageshow',syncAccount)
+window.addEventListener?.('focus',syncAccount)
 let mode=0
-try{mode=JSON.parse(localStorage.getItem('skyPath')||'{}').mode||0}catch{}
+if(persistent)try{mode=JSON.parse(localStorage.getItem('skyPath')||'{}').mode||0}catch{}
 let stars={},assist={}
 let lab={made:[],bought:[],tools:[false,false],active:[null,null]}
 let skin=0,owned=[0],trim=[0,0,0,0,0],wings=true
 let member=false,passDay='',daily='',receipts=[],bank=0,lv=[0,0,0,0,0,0],earned=0,air=0,cool=0,saved=true
-try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){mode=data.mode??mode;stars=data.stars||{};assist=data.assist||{};lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
-function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab,stars,assist,mode}));saved=true}catch{saved=false}}
+if(persistent)try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){mode=data.mode??mode;stars=data.stars||{};assist=data.assist||{};lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
+accountNotice()
+function save(){
+ // Guest purchases and upgrades succeed in memory for this visit only.
+ if(!persistent)return
+ const previous=saved
+ try{if(!hasAccount())throw Error('Membership expired')
+ localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab,stars,assist,mode}));saved=true}catch{saved=false}
+ if(previous!==saved)accountNotice()
+}
 function gain(n){earned+=n;bank+=n;save()}
 const upgradeCosts=[25,60,130,270],trimCosts=[40,100]
 function buy(i){
@@ -440,6 +476,7 @@ function shop(){
  box.append(store)
 }
 function deliverCoins(id,n){
+ if(!persistent)return false
  if(!/^[0-9]+$/.test(id)||![100,300,600].includes(n))return false
  if(receipts.includes(id))return true
  receipts.push(id);bank+=n;save()
@@ -624,7 +661,7 @@ function clearWave(){
  beep(450,1200,.45)
  if(level===finalLevel){finishRun(true);return}
  state='pause'
- menu('STAGE '+level+'　CLEAR','過關 +'+coins+' 金幣',stageInfo+(saved?'<br>已保存 · 最新關卡 '+unlocked():'')+'<br>下一關補回 1 點裝甲。','進入第 '+(level+1)+' 關',()=>{stageInfo="";level++;crash=Math.max(0,crash-1);wave();play()})
+ menu('STAGE '+level+'　CLEAR','過關 +'+coins+' 金幣',stageInfo+(persistent&&saved?'<br>已保存 · 最新關卡 '+unlocked():'')+'<br>下一關補回 1 點裝甲。','進入第 '+(level+1)+' 關',()=>{stageInfo="";level++;crash=Math.max(0,crash-1);wave();play()})
  action($('#shop'),'查看路線／重玩舊關',route);action($('#shop'),'返回改裝站',returnToShop)
  action($('#shop'),'重挑本關',()=>{let n=level;reset(n);play()})
 }
