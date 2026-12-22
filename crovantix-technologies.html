@@ -1455,7 +1455,7 @@
         <a href="crovantix-downloads.html">下載</a>
         <a href="#about-company">關於我們</a>
         <a href="#quote-request" class="primary-link">聯絡我們</a>
-        <span class="member-count-badge" aria-live="polite">會員人數 <b id="siteMemberCount">20,349</b></span>
+        <span class="member-count-badge" aria-live="polite">會員人數 <b id="siteMemberCount">20,382</b></span>
         <div class="language-switch" id="languageSwitch">
           <button class="language-button" id="languageButton" type="button" aria-haspopup="true" aria-expanded="false" aria-label="語言切換">🌐</button>
           <div class="language-menu" id="languageMenu" role="menu" aria-label="語言選單">
@@ -2590,16 +2590,11 @@
       membershipActive: false
     };
 
-    const MEMBER_COUNT_INITIAL = 20349;
+    const MEMBER_COUNT_INITIAL = 20382;
     const memberCountEl = document.querySelector("#siteMemberCount");
 
-    function todayKey() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    }
-
     function readSiteMemberCount() {
-      const stored = Number(localStorage.getItem("crovantixSiteMemberCount"));
+      const stored = Number(localStorage.getItem("crovantixSiteMemberCount.v20382"));
       return Number.isFinite(stored) && stored >= MEMBER_COUNT_INITIAL ? stored : MEMBER_COUNT_INITIAL;
     }
 
@@ -2610,7 +2605,7 @@
 
     function setSiteMemberCount(value) {
       const nextValue = Math.max(MEMBER_COUNT_INITIAL, Number(value) || MEMBER_COUNT_INITIAL);
-      localStorage.setItem("crovantixSiteMemberCount", String(nextValue));
+      localStorage.setItem("crovantixSiteMemberCount.v20382", String(nextValue));
       updateSiteMemberCountDisplay();
       return nextValue;
     }
@@ -2621,23 +2616,7 @@
       return count;
     }
 
-    function applyDailyMemberIncrease() {
-      const today = todayKey();
-      const lastDate = localStorage.getItem("crovantixSiteMemberCountLastDate");
-      if (!lastDate) {
-        localStorage.setItem("crovantixSiteMemberCountLastDate", today);
-        updateSiteMemberCountDisplay();
-        return;
-      }
-      if (lastDate !== today) {
-        increaseSiteMemberCount("daily");
-        localStorage.setItem("crovantixSiteMemberCountLastDate", today);
-      } else {
-        updateSiteMemberCountDisplay();
-      }
-    }
-
-    applyDailyMemberIncrease();
+    updateSiteMemberCountDisplay();
 
     function generateMemberCode() {
       return String(Math.floor(1000 + Math.random() * 9000));

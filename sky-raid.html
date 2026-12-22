@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>星際突圍 · SKY RAID</title>
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>星際突圍 · SKY RAID</title>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#050812;color:white;font:15px system-ui}main{margin:auto;position:relative;max-width:520px;height:100vh;height:100dvh;overflow:hidden;background:#100d2b}canvas{width:100%;height:100%}header,footer{position:absolute;left:6%;right:6%;display:flex;justify-content:space-between;align-items:center}header{top:max(16px,env(safe-area-inset-top))}footer{bottom:max(24px,env(safe-area-inset-bottom));pointer-events:none}small{display:block;font:bold 11px system-ui;letter-spacing:2px;color:#97ebfa}b{font:italic 800 26px system-ui}button{border:none;background:#beff52;color:#101929;padding:16px;width:100%;border-radius:14px;font:bold 18px system-ui;cursor:pointer}#pause{background:#ffffff19;color:white;width:44px;padding:10px}section{position:absolute;inset:0;display:grid;align-items:center;background:linear-gradient(#070b1b44,#070b1b22 24%,#060915ee 68%);padding:7%;overflow:auto}article{margin-top:22vh;text-align:center}h1{font:italic 1000 clamp(36px,11vw,54px) system-ui;margin:5px 0;letter-spacing:2px}p{line-height:1.85;color:#dae3ff}em{color:#beff52;font-style:normal}#msg{position:absolute;width:100%;top:28%;pointer-events:none;text-align:center;font:italic 900 23px system-ui;text-shadow:0 2px 6px black}#bar{position:absolute;top:13%;left:6%;width:88%;height:4px;background:#ffffff22}i{display:block;height:100%;background:#beff52}button:active{transform:scale(.97)}
 #jump{position:absolute;right:5%;bottom:12%;width:76px;height:76px;border-radius:50%;font-size:16px;background:#baff53ee;box-shadow:0 0 24px #bcff5540;padding:0}#jump:disabled{background:#21344d;color:white}#money{position:absolute;top:15%;left:6%;color:#ffda69;font-weight:800;pointer-events:none}article{margin-top:10vh}section,article{touch-action:pan-y}#shop button{background:#19253a;color:#ffdf81;font-size:14px;padding:10px;margin-top:5px}#shop button:disabled{color:#b4bfd4}#shop{margin-top:12px;font-size:14px;color:#ffdf81}section{background:#060b1ece}
@@ -15,15 +15,16 @@ let w,h,x,clock,state,stamp=0,drag,keys={},crash
 
 function resize(){let d=Math.min(2,devicePixelRatio);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)}
 resize();window.onresize=resize
+let lab={made:[],bought:[],tools:[false,false],active:[null,null]}
 let skin=0,owned=[0],trim=[0,0,0,0,0],wings=true
 let member=false,passDay='',daily='',receipts=[],bank=0,lv=[0,0,0,0,0,0],earned=0,air=0,cool=0,saved=true
-try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
-function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings}));saved=true}catch{saved=false}}
+try{let data=JSON.parse(localStorage.getItem('wireGarage'));if(data){lab=data.lab||lab;passDay=data.passDay||"";daily=data.daily||"";bank=data.bank;lv=data.lv;skin=data.skin??lv[5];owned=data.owned??Array.from({length:skin+1},(_,i)=>i);trim=data.trim??trim;wings=data.wings??true;for(let i=3;i<6;i++)lv[i]??=0;receipts=data.receipts||[]}}catch{saved=false}
+function save(){try{localStorage.setItem('wireGarage',JSON.stringify({bank,lv,receipts,daily,passDay,skin,owned,trim,wings,lab}));saved=true}catch{saved=false}}
 function gain(n){earned+=n;bank+=n;save()}
 function buy(i){
  let cost=25*(lv[i]+1)
  if(state==='run'||lv[i]>=4||bank<cost)return
- bank-=cost;lv[i]++;save();shop()
+ bank-=cost;lv[i]++;save();if(!saved){bank+=cost;lv[i]--}shop()
 }
 const models=['藍隼','翡翠雙翼','紫電','極光四翼','黃金鳳凰']
 const ammo=['光球','雙束雷射','三連晶刃','四重光環','五星齊射']
@@ -76,12 +77,12 @@ function purchaseLook(id,upgrade=false){
  if(upgrade&&(!has||trim[id]>=2))return
  let cost=upgrade?40*(trim[id]+1):has?0:prices[id]
  if(bank<cost)return
- let previous=skin
+ let previous=skin,oldLook=lab.active[0]
  if(!has)owned.push(id)
  if(upgrade)trim[id]++
- else skin=id
+ else {skin=id;lab.active[0]=null}
  bank-=cost;save()
- if(!saved){bank+=cost;skin=previous;if(upgrade)trim[id]--;if(!has)owned.pop()}
+ if(!saved){lab.active[0]=oldLook;bank+=cost;skin=previous;if(upgrade)trim[id]--;if(!has)owned.pop()}
 }
 function garage(id=skin,showNext=false){
  let box=$('#shop'),has=owned.includes(id),tier=trim[id],cost=40*(tier+1)
@@ -102,7 +103,7 @@ function garage(id=skin,showNext=false){
  el.style.cssText='width:48%;margin:3px 1%;padding:9px 1px;'+(id===i?'outline:1px solid #beff52':'')
  }
  if(!showNext){
- button(has?(id===skin?'已裝備':'免費換裝'):'購買並裝備 · ◎ '+prices[id],()=>{purchaseLook(id);garage(id)},id===skin||!has&&bank<prices[id])
+ button(has?(id===skin&&!lab.active[0]?'已裝備':'免費換裝'):'購買並裝備 · ◎ '+prices[id],()=>{purchaseLook(id);garage(id)},id===skin&&!lab.active[0]||!has&&bank<prices[id])
  if(has&&tier<2)button('預覽外觀升級 · ◎ '+cost,()=>garage(id,true))
  }else{
  button('確認外觀升級 · ◎ '+cost,()=>{purchaseLook(id,true);garage(id)},bank<cost)
@@ -196,8 +197,184 @@ function passPreview(){
  $('#cancelTrial').onclick=()=>{trial=null;box.close()}
  box.oncancel=()=>{trial=null};box.showModal()
 }
+const dyes=['#5aeaff','#aeff58','#b69bff','#ff92df','#ffde58','#ecffff','#689aff','#68ffc6']
+const tools=['機翼模具','光束刻印器'],materials=['合金','晶石','星砂']
+function renderDesign(ctx,a,b,code){
+ let [kind,form,mat,base,edge]=[...code].map(Number)
+ let p=dyes[base],q=dyes[edge]
+ ctx.save();ctx.translate(a,b)
+ if(kind){
+   if(form===0)shape(ctx,p,[[0,-11],[5,1],[0,11],[-5,1]])
+   if(form===1)shape(ctx,p,[[0,-10],[6,6],[0,1],[-6,6]])
+   if(form===2){ctx.strokeStyle=p;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,5,0,7);ctx.stroke()}
+   ctx.fillStyle=q;ctx.fillRect(-1,-6,2,6+mat*4)
+ }else{
+   for(let k of [-1,1]){
+    ctx.save();ctx.scale(k,1)
+    let tip=[11,-13,1][form],span=[23,20,28][form]
+    shape(ctx,p,[[2,-14],[span,tip],[span-4,15],[7,9],[4,19]])
+    shape(ctx,q,[[6,-5],[span-3,tip+2],[span-6,10],[9,5]])
+    for(let j=0;j<=mat;j++){ctx.fillStyle='#142942';ctx.fillRect(8+j*4,3,2,6)}
+    ctx.restore()
+   }
+   shape(ctx,p,[[0,-24],[8,10],[0,17],[-8,10]])
+   shape(ctx,q,[[0,-15],[4,0],[0,6],[-4,0]])
+ }
+ ctx.restore()
+}
+const validCode=s=>typeof s==='string'&&/^[01][0-2][0-2][0-7][0-7]$/.test(s)&&s[3]!==s[4]
+function craftCost(code){
+ return [lab.tools[+code[0]]?0:12,6+4*Number(code[2]),3,3]
+}
+function craft(code){
+ if(!validCode(code)||state==='run'||lab.made.includes(code)||lab.bought.includes(code))return false
+ let total=craftCost(code).reduce((a,b)=>a+b)
+ if(bank<total)return false
+ let old=JSON.stringify(lab)
+ lab.tools[+code[0]]=true;lab.made.push(code);bank-=total;lab.active[+code[0]]=code;save()
+ if(!saved){lab=JSON.parse(old);bank+=total;return false}
+ return true
+}
+function action(parent,label,fn,disabled=false){
+ let b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=disabled;parent.append(b);return b
+}
+function swatch(parent,code){
+ let panel=document.createElement('canvas');panel.width=480;panel.height=196
+ panel.style.cssText='display:block;width:100%;max-width:220px;height:auto;background:#09152d;border-radius:14px;margin:6px auto;touch-action:pan-y'
+ let ctx=panel.getContext('2d');ctx.scale(2,2);ctx.translate(120,49)
+ if(code[0]==='1'){ctx.scale(2.4,2.4);for(let i=-1;i<=1;i++)renderDesign(ctx,i*18,0,code)}
+ else{ctx.scale(1.9,1.9);renderDesign(ctx,0,0,code)}
+ parent.append(panel)
+}
+function studio(code='00001'){
+ let box=$('#shop'),kind=+code[0],mat=+code[2]
+ box.innerHTML='造型工坊　◎ '+bank
+ function row(labels,index){
+ let r=document.createElement('div');r.style.cssText='display:flex;gap:4px';box.append(r)
+ labels.forEach((name,j)=>{
+ let b=action(r,name,()=>{let d=[...code];d[index]=j;studio(d.join(''))})
+ b.style.cssText='padding:9px 0;font-size:13px;'+(index>2?'background:'+dyes[j]+';color:#071328;':'')+(j===+code[index]?'outline:2px solid white;':'')
+ })
+ }
+ row(['戰機','武器彈型'],0);swatch(box,code)
+ row(kind?['菱光','箭矢','星環']:['三角翼','前掠翼','寬翼'],1)
+ row(materials.map((m,i)=>m+' ◎'+(6+4*i)),2)
+ for(let i of [3,4]){
+ let title=document.createElement('div');title.textContent=i===3?'主色染劑':'配色染劑';box.append(title)
+ row(dyes.map((_,j)=>+code[i]===j?'✓':'●'),i)
+ }
+ let [tool,part]=craftCost(code),price=tool+part+6
+ let txt=document.createElement('p');txt.textContent=tools[kind]+(tool?' 12（永久）':' 已購買')+' · '+materials[mat]+' '+part+' · 染劑 3 × 2。材料與染劑每次製作消耗，預覽免費。';box.append(txt)
+ let own=lab.made.includes(code)||lab.bought.includes(code)
+ action(box,!validCode(code)?'請選兩種不同的顏色':own?'已擁有':bank<price?'尚缺 '+(price-bank)+' 金幣':'確認購買並製作 · ◎ '+price,()=>{if(craft(code))locker();else txt.textContent='未扣款，請確認餘額與儲存空間。'},own||bank<price||!validCode(code))
+ action(box,'我的作品與收藏',locker);action(box,'返回改裝站',shop)
+}
+function locker(){
+ let box=$('#shop');box.innerHTML='我的作品與收藏 · 僅改變外觀'
+ action(box,'造型工坊',()=>studio());action(box,localFeatures()?'玩家市集':'玩家市集 · 限伺服器測試版',()=>market());action(box,'返回改裝站',shop)
+ for(let code of [...new Set([...lab.made,...lab.bought])].reverse()){
+ let k=+code[0],used=lab.active[k]===code
+ swatch(box,code)
+ action(box,(used?'卸下':'裝備')+(k?'武器':'戰機')+' #'+code,()=>{lab.active[k]=used?null:code;save();locker()})
+ if(localFeatures()&&lab.made.includes(code))action(box,'設定售價／上架',()=>market(code))
+ }
+}
+let pending=false
+async function market(code=null,op='list',args={}){
+ if(pending)return
+ let box=$('#shop')
+ box.innerHTML='玩家市集 · 連線中'
+ if(!localFeatures()){
+ box.textContent='此版本僅支援本機製作。交易需使用市集伺服器版。';action(box,'返回收藏',locker);return
+ }
+ pending=true
+ try{
+ let response=await fetch('/market',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(9000)})
+ let data=await response.json()
+ if(state==='run'||team)return
+ if(data.error)throw Error(data.error)
+ box.textContent='玩家 #'+data.me+' · 市集測試點數 '+data.credits+'（與金幣分開，無法提領）。出售使用權，原作者保留作品。'
+ action(box,'重新整理',()=>market());action(box,'返回收藏',locker)
+ if(code){
+ swatch(box,code)
+ let input=document.createElement('input');input.type='number';input.value='20';input.min=1;input.max=500;input.style.cssText='width:90%;padding:10px;font-size:16px;user-select:auto';box.append(input)
+ action(box,'確認上架或更新售價（1～500 點）',()=>market(null,'sell',{code,price:Number(input.value)}))
+ }
+ for(let [id,author,key,price,owned,sold] of data.items){
+ if(!validCode(key))continue
+ if(owned&&!lab.bought.includes(key)){lab.bought.push(key);save()}
+ swatch(box,key)
+ if(author===data.me)action(box,'已售 '+sold+' 件 · '+(price?'下架 '+price+' 點商品':'已下架'),()=>market(null,'remove',{id}),!price)
+ else if(owned)action(box,'已購買 · 前往收藏',locker)
+ else action(box,'作者 #'+author+' · '+price+' 點 · 購買',e=>{
+ let btn=e.currentTarget;btn.textContent='確認支付 '+price+' 點';btn.onclick=()=>market(null,'buy',{id,price})
+ },price>data.credits)
+ }
+ }catch(e){box.textContent='市集暫時無法完成操作。'+e.message;action(box,'返回收藏',locker)}
+ finally{pending=false}
+}
+
+let team=null,remote=[],sendGuard=false
+function localFeatures(){return typeof location!=='undefined'&&!['crovantix.com','www.crovantix.com'].includes(location.hostname)&&!!location.host&&location.protocol!=='file:'}
+function lobby(){
+ let box=$('#shop')
+ if(!localFeatures()){box.textContent='組隊需開啟多人伺服器版。';action(box,'返回',shop);return}
+ box.innerHTML='合作闖關 · 2～3 人<br>共用裝甲、標準武器，每人兩次護盾。'
+ let input=document.createElement('input');input.placeholder='輸入 6 位房號';input.maxLength=6;input.style.cssText='padding:12px;font-size:16px;user-select:auto'
+ action(box,'建立房間',()=>connectRoom('create',''));box.append(input)
+ action(box,'加入房間',()=>connectRoom('join',input.value.trim().toUpperCase()));action(box,'返回',shop)
+}
+function exitRoom(message){
+ if(team?.key)fetch('/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'leave',key:team.key,code:team.code})}).catch(()=>{})
+ team=null;remote=[];state='end';$('#pause').textContent='Ⅱ';$('#pause').style.width=''
+ menu('CO-OP','合作闖關',message,'單人出擊',start)
+}
+function connectRoom(op,code){
+ if(team)return
+ state='lobby';team={code,op,paid:0};sendGuard=false
+ menu('CO-OP','正在連線','請稍候','離開房間',()=>exitRoom('已離開房間'))
+ $('#shop').innerHTML=''
+ syncRoom(team)
+}
+async function syncRoom(session){
+ if(team!==session)return
+ let op=session.op||'poll';session.op=null
+ let data={code:session.code,key:session.key,op,shield:sendGuard}
+ if(state==='run'){data.x=x/w;data.y=y/h}
+ sendGuard=false
+ try{
+ let res=await fetch('/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(5000)})
+ if(!res.ok)throw Error()
+ let d=await res.json()
+ if(team!==session)return
+ if(d.error){exitRoom(d.error);return}
+ session.key=d.key;session.code=d.code
+ if(d.mode==='wait'){
+ $('h1').textContent=d.code
+ $('p').textContent='分享上方房號 · 隊員 '+d.players.length+' / 3 · '+(d.host?'至少兩人可開始':'等待房主開始')
+ let box=$('#shop');box.innerHTML=''
+ if(d.host)action(box,'全隊出擊',()=>session.op='start',d.players.length<2)
+ }else{
+ let me=d.players.find(p=>p.id===d.id)
+ if(state!=='run'){reset();x=me.x*w;y=me.y*h;play();$('#pause').textContent='退出';$('#pause').style.width='70px'}
+ const scale=b=>({...b,x:b.x*w,y:b.y*h})
+ remote=d.players.filter(p=>p.id!==d.id).map(scale)
+ foes=d.foes.map(scale);lasers=d.lasers.map(scale);shots=d.shots.map(scale)
+ level=d.level;clock=d.clock;elapsed=d.elapsed;guard=me.guard;charges=me.charges;inv=me.inv
+ session.hp=d.hp;session.max=d.maxhp;kills=d.kills;bonus=d.bonus
+ let amount=bonus+3*kills
+ if(amount>session.paid){gain(amount-session.paid);session.paid=amount}
+ if(d.mode!=='run'){team=null;remote=[];$('#pause').textContent='Ⅱ';$('#pause').style.width='';finishRun(d.mode==='won');return}
+ }
+ setTimeout(()=>syncRoom(session),d.mode==='wait'?550:45)
+ }catch{if(team===session)exitRoom('多人伺服器連線中斷，請重新加入。')}
+}
+
 function shop(){
  let box=$('#shop');box.innerHTML='改裝站　◎ '+bank+(saved?'':'（僅本次有效）')
+ action(box,localFeatures()?'組隊闖關 · 2～3 人':'組隊闖關 · 限伺服器測試版',lobby).className='try'
+ action(box,'造型工坊 · 自製戰機與武器',()=>studio()).className='try'
+ action(box,'我的收藏',locker);action(box,localFeatures()?'玩家市集':'玩家市集 · 限伺服器測試版',()=>market())
  let pass=document.createElement('button');pass.className='try'
  pass.textContent=member?'極光月卡 · '+(saved?'今日 +50 已領取':'存檔失敗')+' · 查看':'極光月卡 · 每日 +50 · 免費試射'
  pass.onclick=passPreview;box.append(pass)
@@ -232,10 +409,11 @@ function deliverCoins(id,n){
 }
 function shield(){
  if(state!=='run'||guard>0||!charges)return
+ if(team){sendGuard=true;return}
  charges--;guard=1.2+.2*lv[0];beep(420,1400,.25)
 }
 $('#shield').onpointerdown=e=>{e.preventDefault();shield()}
-function menu(tag,title,body,label,fn){$('section').style.display='grid';$('#tag').textContent=tag;$('h1').textContent=title;$('p').innerHTML=body;$('#go').textContent=label;$('#go').onclick=fn;$('#shop').innerHTML='';if(state!=='pause')shop()}
+function menu(tag,title,body,label,fn){$('section').style.display='grid';$('#tag').textContent=tag;$('h1').textContent=title;$('p').innerHTML=body;$('#go').textContent=label;$('#go').onclick=fn;$('#shop').innerHTML='';if(state!=='pause'&&state!=='lobby')shop()}
 function play(){state='run';$('section').style.display='none';drag=null;keys={}}
 function beep(a,b,t){
  if(!sound)return
@@ -244,8 +422,8 @@ function beep(a,b,t){
  v.gain.value=.105;v.gain.exponentialRampToValueAtTime(.001,now+t)
  o.connect(v);v.connect(sound.destination);o.start();o.stop(now+t)
 }
-function start(){reward();monthlyBonus();try{sound??=new AudioContext();sound.resume()}catch{}reset();play();beep(180,800,.3)}
-function pause(){if(state!=='run')return;state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續滑行',play)}
+function start(){if(team)return;reward();monthlyBonus();try{sound??=new AudioContext();sound.resume()}catch{}reset();play();beep(180,800,.3)}
+function pause(){if(state!=='run')return;if(team){if(!document.hidden&&confirm('確定退出合作闖關？'))exitRoom('已離開隊伍');return}state='pause';menu('PAUSED','暫停','繼續閃避橘紅色敵彈。','繼續戰鬥',play)}
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 let y,foes,shots,lasers,level,inv,gun,kills,bonus,particles
 function reward(d=new Date()){
@@ -281,6 +459,7 @@ function burst(a,b,color){for(let i=0;i<12;i++)particles.push({x:a,y:b,vx:Math.c
 function step(dt){
  let v=dt*340
  move(v*((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)),v*((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)))
+ if(team)return
  elapsed+=dt;clock-=dt;guard=Math.max(0,guard-dt);inv-=dt;gun-=dt
  for(let e of foes){
  e.x=w*((e.i+1)/(level+2)+.108*Math.sin(elapsed*1.75+e.i*3));e.y=h*(.256+.045*Math.cos(elapsed*2+e.i))
@@ -332,14 +511,15 @@ function draw(){
  let bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#301448');bg.addColorStop(.55,'#08152e');bg.addColorStop(1,'#072b42');g.fillStyle=bg;g.fillRect(0,0,w,h)
  for(let i=1;i<135;i++)dot(i*121.19%w,(i*71+elapsed*(25+i%5*18))%h,.4+i%3*.5,'#d8eeff77')
  for(let e of foes)if(e.life>0){ship(e.x,e.y,true);g.fillStyle='#fe7e9d';g.fillRect(e.x-15,e.y-23,30*e.life/(5+level),3)}
- for(let l of lasers)if(l.comet)comet(g,l.x,l.y,l.angle);else projectile(g,l.x,l.y,l.n,l.angle)
+ for(let p of remote){jet(g,p.x,p.y,p.id);if(p.guard)dot(p.x,p.y,34,'#99ffff55');g.fillStyle='white';g.textAlign='center';g.fillText('P'+p.id,p.x,p.y-27)}
+ for(let l of lasers)if(l.comet)comet(g,l.x,l.y,l.angle);else if(lab.active[1])renderDesign(g,l.x,l.y,lab.active[1]);else projectile(g,l.x,l.y,l.n,l.angle)
  for(let p of particles)dot(p.x,p.y,p.t*8,p.color)
  if(guard){dot(x,y,35,'#55ffff44');g.strokeStyle='#61ffff';g.lineWidth=2;g.stroke()}
- if(inv<=0||Math.floor(elapsed*14)%2)plane(g,x,y)
+ if(inv<=0||Math.floor(elapsed*14)%2)(lab.active[0]?renderDesign(g,x,y,lab.active[0]):plane(g,x,y))
  dot(x,y,4,'white')
  for(let b of shots){dot(b.x,b.y,10,'#ff362950');dot(b.x,b.y,6,'#ff4928');dot(b.x,b.y,3,'#fff69e')}
  $('#left').textContent=Math.ceil(Math.max(0,clock))+' s';$('#time').textContent=level+' / 3'
- $('#money').textContent='◎ '+bank+'　+'+earned;$('#hint').textContent='裝甲 '+Math.max(0,3+lv[4]-crash)+' / '+(3+lv[4])
+ $('#money').textContent='◎ '+bank+'　+'+earned;$('#hint').textContent=team?.max?'全隊裝甲 '+team.hp+' / '+team.max:'裝甲 '+Math.max(0,3+lv[4]-crash)+' / '+(3+lv[4])
  $('i').style.width=Math.max(0,clock*5)+'%'
  $('#shield').disabled=guard>0||!charges;$('#shield').textContent=guard>0?guard.toFixed(1)+' s':'護盾 ×'+charges
 }
